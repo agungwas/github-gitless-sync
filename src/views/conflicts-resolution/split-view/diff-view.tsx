@@ -1,8 +1,39 @@
 import { EditorView } from "@codemirror/view";
 import diff, { DiffChunk } from "../diff";
-import EditorPane from "./editor-pane";
+import EditorPane, { ForwardedReveal } from "./editor-pane";
 import ActionsGutter from "./actions-gutter";
 import * as React from "react";
+import { computeCollapsedPairs } from "../collapse";
+import {
+  createCollapseStateField,
+  RevealCollapsedEffect,
+  RevealOperation,
+} from "../collapse-state-field";
+
+// Both fields get the regions in pair order, so a reveal id means the same
+// unchanged run in both panes.
+const createCollapseFields = (
+  leftText: string,
+  rightText: string,
+  contextLines: number,
+) => {
+  const pairs = computeCollapsedPairs(
+    diff(leftText, rightText),
+    leftText.split("\n").length,
+    rightText.split("\n").length,
+    contextLines,
+  );
+  return {
+    left: createCollapseStateField(pairs.map((pair) => pair.left)),
+    right: createCollapseStateField(pairs.map((pair) => pair.right)),
+  };
+};
+
+const revealIn = (view: EditorView | null, operation: RevealOperation) =>
+  view?.dispatch({
+    effects: RevealCollapsedEffect.of(operation),
+    annotations: ForwardedReveal.of(true),
+  });
 
 interface DiffViewProps {
   remoteText: string;
@@ -10,6 +41,7 @@ interface DiffViewProps {
   onRemoteTextChange: (content: string) => void;
   onLocalTextChange: (content: string) => void;
   onConflictResolved: () => void;
+  contextLines: number;
 }
 
 const DiffView: React.FC<DiffViewProps> = ({
@@ -18,6 +50,7 @@ const DiffView: React.FC<DiffViewProps> = ({
   onRemoteTextChange,
   onLocalTextChange,
   onConflictResolved,
+  contextLines,
 }) => {
   // We need to know the line height to correctly draw the ribbon between the left
   // and right editor in the actions gutter
@@ -26,15 +59,38 @@ const DiffView: React.FC<DiffViewProps> = ({
     setLineHeight(editor.defaultLineHeight);
   };
 
-  const [leftEditorTopOffset, setLeftEditorTopOffset] =
-    React.useState<number>(0);
-  const [rightEditorTopOffset, setRightEditorTopOffset] =
-    React.useState<number>(0);
+  const [leftEditor, setLeftEditor] = React.useState<EditorView | null>(null);
+  const [rightEditor, setRightEditor] = React.useState<EditorView | null>(null);
+  // Only stored to redraw the gutter when lines move in either editor
+  const [, setLeftGeometry] = React.useState("");
+  const [, setRightGeometry] = React.useState("");
+
+  const [collapseFields, setCollapseFields] = React.useState(() =>
+    createCollapseFields(remoteText, localText, contextLines),
+  );
+  // Bumped by the gutter and reset buttons, which replace a whole document
+  // and so drop its collapsed runs. Both panes are collapsed again from the
+  // new diff; runs revealed before are not remembered. A changed
+  // `contextLines` rebuilds them the same way.
+  const [revision, setRevision] = React.useState(0);
+  const builtForRef = React.useRef({ revision, contextLines });
+  // This must be an effect: it runs after the editors received the new text.
+  React.useEffect(() => {
+    const built = builtForRef.current;
+    if (built.revision === revision && built.contextLines === contextLines) {
+      return;
+    }
+    builtForRef.current = { revision, contextLines };
+    setCollapseFields(
+      createCollapseFields(remoteText, localText, contextLines),
+    );
+  }, [revision, contextLines]);
 
   const initialRemoteRef = React.useRef(remoteText);
   const initialLocalRef = React.useRef(localText);
   const diffs = diff(remoteText, localText);
   const resetConflicts = () => {
+    setRevision((value) => value + 1);
     onRemoteTextChange(initialRemoteRef.current);
     onLocalTextChange(initialLocalRef.current);
   };
@@ -55,7 +111,10 @@ const DiffView: React.FC<DiffViewProps> = ({
           }}
           onEditorUpdate={handleEditorReady}
           onContentChange={onRemoteTextChange}
-          onScrollTopUpdate={setLeftEditorTopOffset}
+          collapseField={collapseFields.left}
+          onCreateEditor={setLeftEditor}
+          onReveal={(operation) => revealIn(rightEditor, operation)}
+          onGeometryChange={setLeftGeometry}
         />
       </div>
       <div style={{ minWidth: "160px", width: "auto" }}>
@@ -96,9 +155,10 @@ const DiffView: React.FC<DiffViewProps> = ({
         <ActionsGutter
           diffChunks={diffs}
           lineHeight={lineHeight}
-          leftEditorTopOffset={leftEditorTopOffset}
-          rightEditorTopLineOffset={rightEditorTopOffset}
+          leftEditor={leftEditor}
+          rightEditor={rightEditor}
           onAcceptLeft={(chunk: DiffChunk) => {
+            setRevision((value) => value + 1);
             if (chunk.type === "add") {
               const remoteLines = remoteText.split("\n");
               remoteLines.splice(
@@ -122,6 +182,7 @@ const DiffView: React.FC<DiffViewProps> = ({
             }
           }}
           onAcceptRight={(chunk: DiffChunk) => {
+            setRevision((value) => value + 1);
             if (chunk.type === "remove") {
               const localLines = localText.split("\n");
               localLines.splice(
@@ -145,6 +206,7 @@ const DiffView: React.FC<DiffViewProps> = ({
             }
           }}
           onReject={(chunk: DiffChunk) => {
+            setRevision((value) => value + 1);
             if (chunk.type === "add") {
               const localLines = localText.split("\n");
               localLines.splice(
@@ -171,7 +233,10 @@ const DiffView: React.FC<DiffViewProps> = ({
             isOriginal: false,
           }}
           onContentChange={onLocalTextChange}
-          onScrollTopUpdate={setRightEditorTopOffset}
+          collapseField={collapseFields.right}
+          onCreateEditor={setRightEditor}
+          onReveal={(operation) => revealIn(leftEditor, operation)}
+          onGeometryChange={setRightGeometry}
         />
       </div>
     </div>

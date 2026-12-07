@@ -515,6 +515,26 @@ export default class GitHubSyncSettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
+      .setName("Conflict diff context lines")
+      .setDesc(
+        "Unchanged lines to keep visible above and below each difference in the conflicts view.",
+      )
+      .addText((text) =>
+        text
+          .setPlaceholder("Lines")
+          .setValue(this.plugin.settings.conflictContextLines.toString())
+          .onChange(async (value) => {
+            // Ignore invalid input while typing instead of overwriting it.
+            const lines = Number(value);
+            if (value.trim() === "" || !Number.isInteger(lines) || lines < 0) {
+              return;
+            }
+            this.plugin.settings.conflictContextLines = lines;
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(containerEl)
       .setName("Conflicts view auto-close delay")
       .setDesc(
         "Seconds to wait before closing the conflicts view after the last conflict is resolved. Set to 0 to close it immediately.",

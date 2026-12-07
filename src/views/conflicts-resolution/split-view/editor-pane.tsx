@@ -1,19 +1,34 @@
 import { markdown } from "@codemirror/lang-markdown";
 import { EditorView, ViewUpdate } from "@codemirror/view";
+import { StateField } from "@uiw/react-codemirror";
 import * as React from "react";
 import {
   DiffHighlightPluginSpec,
   createDiffHighlightPlugin,
 } from "./diff-highlight-plugin";
 import CodeMirror from "@uiw/react-codemirror";
+import {
+  CollapsedRange,
+  RevealCollapsedEffect,
+  RevealOperation,
+} from "../collapse-state-field";
+import { Annotation } from "@codemirror/state";
+
+// Marks a reveal copied from the other pane, so it isn't sent back.
+export const ForwardedReveal = Annotation.define<boolean>();
 
 interface EditorPaneProps {
   content: string;
   highlightPluginSpec: DiffHighlightPluginSpec;
   onEditorUpdate?: (editor: EditorView) => void;
   onContentChange: (content: string) => void;
-  // Used to track the offset of the first line when the editor scrolls
-  onScrollTopUpdate?: (topOffset: number) => void;
+  collapseField: StateField<CollapsedRange[]>;
+  onCreateEditor: (editor: EditorView) => void;
+  // Called for reveals clicked in this pane
+  onReveal: (operation: RevealOperation) => void;
+  // Called when lines may have moved on screen. The value only changes
+  // when they did, so it can be stored in React state without looping.
+  onGeometryChange: (geometry: string) => void;
 }
 
 const EditorPane: React.FC<EditorPaneProps> = (props) => {
@@ -22,8 +37,19 @@ const EditorPane: React.FC<EditorPaneProps> = (props) => {
     highlightPluginSpec,
     onEditorUpdate,
     onContentChange,
-    onScrollTopUpdate,
+    collapseField,
+    onCreateEditor,
+    onReveal,
+    onGeometryChange,
   } = props;
+  // The listener below lives in memoized extensions, so it reads the
+  // latest callback through a ref instead of capturing a stale one.
+  const onRevealRef = React.useRef(onReveal);
+  onRevealRef.current = onReveal;
+  const reportGeometry = (view: EditorView) =>
+    onGeometryChange(
+      `${view.state.doc.length}:${view.contentHeight}:${view.scrollDOM.scrollTop}`,
+    );
   const extensions = React.useMemo(() => {
     return [
       // basicSetup minus line numbers
@@ -61,14 +87,25 @@ const EditorPane: React.FC<EditorPaneProps> = (props) => {
         },
       }),
       markdown(),
+      collapseField,
       EditorView.domEventObservers({
-        scroll(event) {
-          const target = event.target as HTMLElement;
-          onScrollTopUpdate?.(target.scrollTop);
+        scroll(_event, view) {
+          reportGeometry(view);
         },
       }),
+      EditorView.updateListener.of((update) => {
+        for (const transaction of update.transactions) {
+          if (transaction.annotation(ForwardedReveal)) continue;
+          for (const effect of transaction.effects) {
+            if (effect.is(RevealCollapsedEffect)) {
+              onRevealRef.current(effect.value);
+            }
+          }
+        }
+        reportGeometry(update.view);
+      }),
     ];
-  }, [highlightPluginSpec]);
+  }, [highlightPluginSpec, collapseField]);
 
   return (
     <CodeMirror
@@ -84,6 +121,7 @@ const EditorPane: React.FC<EditorPaneProps> = (props) => {
       onChange={(value: string) => {
         onContentChange(value);
       }}
+      onCreateEditor={onCreateEditor}
       onUpdate={(viewUpdate: ViewUpdate) => {
         // We want to know when it updates in case the line height changes
         onEditorUpdate?.(viewUpdate.view);

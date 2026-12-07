@@ -1,6 +1,7 @@
 import * as React from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { EditorView } from "@codemirror/view";
+import { Text } from "@codemirror/state";
 
 import diff, { DiffChunk } from "../diff";
 import { createRangesStateField } from "./ranges-state-field";
@@ -8,11 +9,14 @@ import {
   createLineDecorations,
   createResolutionDecorations,
 } from "./decorations";
+import { createCollapseStateField } from "../collapse-state-field";
+import { computeCollapsedRegions } from "../collapse";
 
 interface DiffViewProps {
   initialRemoteText: string;
   initialLocalText: string;
   onConflictResolved: (content: string) => void;
+  contextLines: number;
 }
 
 /// Create a unique document that combines text from the remote
@@ -115,6 +119,7 @@ const DiffView: React.FC<DiffViewProps> = ({
   initialRemoteText,
   initialLocalText,
   onConflictResolved,
+  contextLines,
 }) => {
   const editorViewRef = React.useRef<EditorView | null>(null);
 
@@ -151,7 +156,18 @@ const DiffView: React.FC<DiffViewProps> = ({
   const extensionsRef = React.useRef<any[] | null>(null);
   if (extensionsRef.current === null) {
     const conflictRangesField = createRangesStateField(lineRanges);
+    // Line numbers of everything that differs between remote and local.
+    const text = Text.of(doc.split("\n"));
+    const changedRegions = lineRanges
+      .filter((range) => range.source !== "both")
+      .map((range) => ({
+        start: text.lineAt(range.from).number,
+        end: text.lineAt(range.to).number + 1,
+      }));
     extensionsRef.current = [
+      createCollapseStateField(
+        computeCollapsedRegions(changedRegions, text.lines, contextLines),
+      ),
       conflictRangesField,
       createLineDecorations(conflictRangesField),
       createResolutionDecorations(

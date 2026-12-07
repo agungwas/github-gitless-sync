@@ -120,6 +120,22 @@ function dispatchPreservingScroll(
   }
 }
 
+/// Document span that removes the ranges from `first` to `last` with their
+/// line breaks. Ranges don't include their trailing newline, so the span ends
+/// where the next range starts. Without a next range the preceding newline is
+/// removed instead.
+const discardSpan = (
+  ranges: ConflictRange[],
+  first: number,
+  last: number,
+): { from: number; to: number } => {
+  const following = ranges[last + 1];
+  const start = ranges[first].from;
+  return following
+    ? { from: start, to: following.from }
+    : { from: Math.max(start - 1, 0), to: ranges[last].to };
+};
+
 /// Create the resolution buttons depending on the ranges state field.
 /// We need the view to dispatch the transaction to update the document
 /// and delete the ranges when the user click the buttons.
@@ -197,11 +213,7 @@ export const createResolutionDecorations = (
                 },
                 onDiscardBoth: () => {
                   dispatchPreservingScroll(getView(), {
-                    changes: {
-                      from: Math.max(range.from - 1, 0),
-                      to: ranges.at(index + 2)?.from || nextRange.to,
-                      insert: "",
-                    },
+                    changes: discardSpan(ranges, index, index + 1),
                     effects: [
                       UpdateRangesEffect.of({
                         index,
@@ -230,11 +242,7 @@ export const createResolutionDecorations = (
                 },
                 onDiscard: () => {
                   dispatchPreservingScroll(getView(), {
-                    changes: {
-                      from: Math.max(range.from - 1, 0),
-                      to: nextRange?.from || range.to,
-                      insert: "",
-                    },
+                    changes: discardSpan(ranges, index, index),
                     effects: UpdateRangesEffect.of({
                       index: index,
                     }),
@@ -264,11 +272,7 @@ export const createResolutionDecorations = (
               },
               onDiscard: () => {
                 dispatchPreservingScroll(getView(), {
-                  changes: {
-                    from: Math.max(range.from - 1, 0),
-                    to: nextRange?.from || range.to,
-                    insert: "",
-                  },
+                  changes: discardSpan(ranges, index, index),
                   effects: UpdateRangesEffect.of({
                     index: index,
                   }),

@@ -120,3 +120,17 @@
         min-width: 10rem;
     }
 }
+
+.gitless-collapsed-lines {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--size-4-2);
+    padding: var(--size-4-1) var(--size-4-2);
+    background-color: var(--background-secondary);
+    color: var(--text-muted);
+    border-top: 1px solid var(--background-modifier-border);
+    border-bottom: 1px solid var(--background-modifier-border);
+    font-size: var(--font-ui-smaller);
+}

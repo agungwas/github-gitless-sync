@@ -246,6 +246,10 @@ Registered after `onLayoutReady` to avoid create-event spam on startup.
 
 `GitHubSyncPlugin.onConflicts()` stores conflicts, opens `ConflictsResolutionView`, returns a `Promise` resolved by `conflictsResolver` when user submits resolutions. Conflict files kept on plugin for view rebuild if user closes/reopens the view.
 
+### Conflict diff context collapse
+
+Both diff views (unified and split) hide unchanged runs far from any change; only `conflictContextLines` (setting, default 3) lines around each change stay visible. Runs hidden shorter than 3 lines are not collapsed. Hidden runs render as a `CollapsedWidget` placeholder ("Show 20 above/below", "Show all") via CodeMirror block replace decorations (`collapse-state-field.ts`), so text is never deleted and resolved output is the full document. Regions come from `collapse.ts` (`computeCollapsedRegions` for unified, `computeCollapsedPairs` for split; both panes collapse the same paired runs and reveals sync across panes). Split `ActionsGutter` positions ribbons from `lineBlockAt()` geometry, not `lineHeight * line`. Accept/reject/reset rebuilds collapse from the new diff (earlier reveals are forgotten).
+
 ## Cross-Module Links
 
 - `SyncManager` → `MetadataStore`: read/write file tracking state

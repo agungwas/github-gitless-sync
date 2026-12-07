@@ -12,6 +12,7 @@ const UnifiedView = ({
   initialFiles,
   totalCount,
   autoCloseDelay,
+  contextLines,
   onFileResolved,
   onConfirm,
   onReset,
@@ -22,6 +23,7 @@ const UnifiedView = ({
   // All the conflicts found by the sync, including the already resolved ones
   totalCount: number;
   autoCloseDelay: number;
+  contextLines: number;
   onFileResolved: (resolution: ConflictResolution) => void;
   onConfirm: () => void;
   onReset: () => void;
@@ -70,6 +72,7 @@ const UnifiedView = ({
             onResolve={(choice) => onConflictResolved(index, file.localContent, choice)}
           />
         ) : <DiffView
+          contextLines={contextLines}
           initialRemoteText={file.remoteContent || ""}
           initialLocalText={file.localContent || ""}
           onConflictResolved={(content: string) => {

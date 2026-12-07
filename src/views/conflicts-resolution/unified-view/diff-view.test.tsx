@@ -9,6 +9,7 @@ describe("Unified DiffView", () => {
       <DiffView
         initialRemoteText="remote"
         initialLocalText="local"
+        contextLines={3}
         onConflictResolved={() => {}}
       />
     );

@@ -95,7 +95,7 @@ describe.each([["unified", UnifiedView], ["split", SplitView]] as const)("%s emp
       <View
         initialFiles={[]}
         totalCount={0}
-        autoCloseDelay={3}
+        autoCloseDelay={3}         contextLines={3}
         onFileResolved={vi.fn()}
         onConfirm={onConfirm}
         onReset={vi.fn()}

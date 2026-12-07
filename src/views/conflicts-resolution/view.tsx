@@ -98,6 +98,7 @@ export class ConflictsResolutionView extends ItemView {
       initialFiles: unresolved,
       totalCount: conflicts.length,
       autoCloseDelay: this.plugin.settings.conflictsAutoCloseDelay,
+      contextLines: this.plugin.settings.conflictContextLines,
       onFileResolved: this.onFileResolved.bind(this),
       onConfirm: this.onConfirm.bind(this),
       onReset: this.onReset.bind(this),

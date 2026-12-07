@@ -13,6 +13,7 @@ const SplitView = ({
   initialFiles,
   totalCount,
   autoCloseDelay,
+  contextLines,
   onFileResolved,
   onConfirm,
   onReset,
@@ -23,6 +24,7 @@ const SplitView = ({
   // All the conflicts found by the sync, including the already resolved ones
   totalCount: number;
   autoCloseDelay: number;
+  contextLines: number;
   onFileResolved: (resolution: ConflictResolution) => void;
   onConfirm: () => void;
   onReset: () => void;
@@ -96,6 +98,9 @@ const SplitView = ({
               onResolve={onConflictResolved}
             />
           ) : <DiffView
+            // Collapsed runs and the reset text belong to a single file
+            key={currentFile?.filePath}
+            contextLines={contextLines}
             remoteText={currentFile?.remoteContent || ""}
             localText={currentFile?.localContent || ""}
             onRemoteTextChange={(content: string) => {

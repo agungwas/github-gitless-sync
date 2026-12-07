@@ -16,6 +16,8 @@ export interface GitHubSyncSettings {
   // Seconds the conflicts view waits after the last conflict is resolved
   // before closing itself. 0 closes it immediately.
   conflictsAutoCloseDelay: number;
+  // Unchanged lines kept visible around each difference in the conflicts view
+  conflictContextLines: number;
   showStatusBarItem: boolean;
   showSyncRibbonButton: boolean;
   showConflictsRibbonButton: boolean;
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: GitHubSyncSettings = {
   conflictHandling: "ask",
   conflictViewMode: "default",
   conflictsAutoCloseDelay: 3,
+  conflictContextLines: 3,
   showStatusBarItem: true,
   showSyncRibbonButton: true,
   showConflictsRibbonButton: true,

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { EditorView } from "@codemirror/view";
 import { DiffChunk } from "../diff";
 import {
   ButtonCross,
@@ -11,19 +12,33 @@ interface ActionsGutterProps {
   // This is essential to correctly draw the lines between
   // the left and right editor
   lineHeight: number;
-  // These two properties are necessary to handle editors scrolling
-  leftEditorTopOffset: number;
-  rightEditorTopLineOffset: number;
+  // The ribbons are positioned from the real layout of these editors
+  leftEditor: EditorView | null;
+  rightEditor: EditorView | null;
   onAcceptLeft: (chunk: DiffChunk) => void;
   onAcceptRight: (chunk: DiffChunk) => void;
   onReject: (chunk: DiffChunk) => void;
 }
 
+// Vertical position of the top of a line, relative to the editor viewport.
+// The line after the last one is the bottom of the document. Accounts for
+// scrolling and for collapsed placeholders, which have their own height.
+const lineTop = (view: EditorView | null, line: number): number => {
+  if (!view) return 0;
+  const { doc } = view.state;
+  const block = view.lineBlockAt(doc.line(Math.min(line, doc.lines)).from);
+  return (
+    view.documentTop -
+    view.scrollDOM.getBoundingClientRect().top +
+    (line > doc.lines ? block.bottom : block.top)
+  );
+};
+
 const ActionsGutter: React.FC<ActionsGutterProps> = ({
   diffChunks,
   lineHeight,
-  leftEditorTopOffset: leftEditorTopLineOffset,
-  rightEditorTopLineOffset: rightEditorTopOffset,
+  leftEditor,
+  rightEditor,
   onAcceptLeft,
   onAcceptRight,
   onReject,
@@ -44,15 +59,10 @@ const ActionsGutter: React.FC<ActionsGutterProps> = ({
   }, []);
 
   const drawChunk = (chunk: DiffChunk, index: number) => {
-    // The offsets are substracted to compensate the editors scrolling
-    const topLeft =
-      (chunk.startLeftLine - 1) * lineHeight - leftEditorTopLineOffset;
-    const bottomLeft =
-      (chunk.endLeftLine - 1) * lineHeight - leftEditorTopLineOffset;
-    const topRight =
-      (chunk.startRightLine - 1) * lineHeight - rightEditorTopOffset;
-    const bottomRight =
-      (chunk.endRightLine - 1) * lineHeight - rightEditorTopOffset;
+    const topLeft = lineTop(leftEditor, chunk.startLeftLine);
+    const bottomLeft = lineTop(leftEditor, chunk.endLeftLine);
+    const topRight = lineTop(rightEditor, chunk.startRightLine);
+    const bottomRight = lineTop(rightEditor, chunk.endRightLine);
     const color =
       chunk.type == "add"
         ? "var(--color-green)"
