@@ -20,12 +20,15 @@ const renderView = (
 ) =>
   render(
     <DiffView
+      filePath="test.md"
       initialRemoteText={remoteText}
       initialLocalText={localText}
       contextLines={contextLines}
       onConflictResolved={onResolved}
     />,
   );
+
+const button = (name: string) => screen.getByRole("button", { name });
 
 describe("Unified DiffView collapsed context", () => {
   it("hides long unchanged runs and reveals them on click", () => {
@@ -34,33 +37,42 @@ describe("Unified DiffView collapsed context", () => {
     expect(screen.getByText("47 hidden lines")).toBeTruthy();
     expect(container.textContent).not.toContain("line 10");
     // Only the side facing the change can be revealed 20 lines at a time.
-    expect(screen.getAllByText("Show 20 above")).toHaveLength(1);
-    expect(screen.getAllByText("Show 20 below")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Show 20 above" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Show 20 below" })).toHaveLength(1);
 
-    fireEvent.click(screen.getByText("Show 20 below"));
+    fireEvent.click(button("Show 20 below"));
     expect(screen.getByText("26 hidden lines")).toBeTruthy();
-    fireEvent.click(screen.getByText("Show 20 above"));
+    fireEvent.click(button("Show 20 above"));
     expect(screen.getByText("27 hidden lines")).toBeTruthy();
-    for (const button of screen.getAllByText("Show all")) {
-      fireEvent.click(button);
+    for (const showAll of screen.getAllByRole("button", { name: "Show all" })) {
+      fireEvent.click(showAll);
     }
     expect(screen.queryByText(/hidden lines/)).toBeNull();
+  });
+
+  it("shows the reveal links as short arrows with the action as name", () => {
+    renderView(remote, local);
+    expect(button("Show 20 below").textContent).toBe("↑ 20");
+    expect(button("Show 20 above").textContent).toBe("↓ 20");
+    for (const showAll of screen.getAllByRole("button", { name: "Show all" })) {
+      expect(showAll.textContent).toBe("All");
+    }
   });
 
   it("resolves to the full text while collapsed", async () => {
     const onResolved = vi.fn();
     renderView(remote, local, 3, onResolved);
-    fireEvent.click(await screen.findByText("Accept below (Local)"));
+    fireEvent.click(await screen.findByText("Accept local (below)"));
     expect(screen.getByText("46 hidden lines")).toBeTruthy();
-    fireEvent.click(screen.getByText("Resolve conflict"));
+    fireEvent.click(button("Resolve conflict"));
     expect(onResolved).toHaveBeenCalledWith(local);
   });
 
   it("collapses again on reset", () => {
     renderView(remote, local);
-    fireEvent.click(screen.getAllByText("Show all")[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show all" })[0]);
     expect(screen.queryByText("46 hidden lines")).toBeNull();
-    fireEvent.click(screen.getByText("Reset conflicts"));
+    fireEvent.click(button("Reset conflicts"));
     expect(screen.getByText("46 hidden lines")).toBeTruthy();
   });
 

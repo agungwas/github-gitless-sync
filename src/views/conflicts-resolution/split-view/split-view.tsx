@@ -79,7 +79,6 @@ const SplitView = ({
           justifyContent: "center",
         }}
       >
-        {files.length < totalCount && <ResetAllBar onReset={onReset} />}
         <FilesTabBar
           files={files.map((f) => f.filePath)}
           currentFile={currentFile?.filePath || ""}
@@ -116,6 +115,7 @@ const SplitView = ({
             onConflictResolved={onConflictResolved}
           />}
         </div>
+        {files.length < totalCount && <ResetAllBar onReset={onReset} />}
       </div>
     </React.StrictMode>
   );

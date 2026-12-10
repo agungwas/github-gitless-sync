@@ -7,6 +7,7 @@ import {
   ResetAllBar,
 } from "../resolution-screens";
 import PluginUninstallConflict from "../plugin-uninstall-conflict";
+import FileCard from "./file-card";
 
 const UnifiedView = ({
   initialFiles,
@@ -29,61 +30,66 @@ const UnifiedView = ({
   onReset: () => void;
   onClose: () => void;
 }) => {
-  const [files, setFiles] = React.useState(initialFiles);
+  // Files stay in the list, in order, once resolved
+  const [files] = React.useState(initialFiles);
+  const [resolutions, setResolutions] = React.useState<Record<string, ConflictResolution>>({});
+  // Guards onFileResolved against a second call before the state updates
+  const resolvedPaths = React.useRef(new Set<string>());
 
   const onConflictResolved = (fileIndex: number, content: string, pluginUninstallChoice?: "keep-local" | "accept-uninstall") => {
-    // Remove the file from the conflicts to resolve
-    setFiles(files.filter((_, index) => index !== fileIndex));
-    // Keep track of the resolved conflict
-    onFileResolved({
-      filePath: files[fileIndex].filePath,
+    const filePath = files[fileIndex].filePath;
+    if (resolvedPaths.current.has(filePath)) {
+      return;
+    }
+    resolvedPaths.current.add(filePath);
+    const resolution: ConflictResolution = {
+      filePath,
       content,
       ...(pluginUninstallChoice ? { pluginUninstallChoice } : {}),
-    });
+    };
+    setResolutions((previous) => ({ ...previous, [filePath]: resolution }));
+    onFileResolved(resolution);
   };
 
   const renderConflict = (file: ConflictFile, index: number) => {
+    const resolution = resolutions[file.filePath];
+    if (file.pluginUninstall) {
+      return (
+        <FileCard key={file.filePath} filePath={file.filePath} resolved={!!resolution}>
+          {resolution ? (
+            <p className="gitless-plugin-resolved">
+              {resolution.pluginUninstallChoice === "keep-local"
+                ? "Kept local files"
+                : "Accepted uninstall"}
+            </p>
+          ) : (
+            <PluginUninstallConflict
+              pluginId={file.pluginUninstall.pluginId}
+              localPaths={file.pluginUninstall.changedPaths}
+              onResolve={(choice) => onConflictResolved(index, file.localContent, choice)}
+            />
+          )}
+        </FileCard>
+      );
+    }
     return (
-      <div
+      <DiffView
         key={file.filePath}
-        style={{
-          width: "100%",
-          paddingTop: "var(--size-4-4)",
-          paddingBottom: "var(--size-4-4)",
-          borderBottom: "1px solid var(--background-modifier-border)",
-          display: "flex",
-          flexDirection: "column",
+        filePath={file.filePath}
+        contextLines={contextLines}
+        initialRemoteText={file.remoteContent || ""}
+        initialLocalText={file.localContent || ""}
+        resolvedContent={resolution?.content}
+        onConflictResolved={(content: string) => {
+          onConflictResolved(index, content);
         }}
-      >
-        <div
-          className="inline-title"
-          style={{
-            width: "100%",
-            paddingLeft: "var(--size-4-8)",
-            paddingRight: "var(--size-4-8)",
-          }}
-        >
-          {file.filePath}
-        </div>
-        {file.pluginUninstall ? (
-          <PluginUninstallConflict
-            pluginId={file.pluginUninstall.pluginId}
-            localPaths={file.pluginUninstall.changedPaths}
-            onResolve={(choice) => onConflictResolved(index, file.localContent, choice)}
-          />
-        ) : <DiffView
-          contextLines={contextLines}
-          initialRemoteText={file.remoteContent || ""}
-          initialLocalText={file.localContent || ""}
-          onConflictResolved={(content: string) => {
-            onConflictResolved(index, content);
-          }}
-        />}
-      </div>
+      />
     );
   };
 
-  if (files.length === 0) {
+  const allResolved = files.length > 0 && files.every((file) => resolutions[file.filePath]);
+
+  if (files.length === 0 || allResolved) {
     return (
       <React.StrictMode>
         {totalCount === 0 ? (
@@ -100,20 +106,16 @@ const UnifiedView = ({
     );
   }
 
+  // Shown once a file was resolved, including files resolved before the view was reopened
+  const anyResolved = Object.keys(resolutions).length > 0 || totalCount > initialFiles.length;
+
   return (
     <React.StrictMode>
-      <div
-        className="gitless-conflict-scroll"
-        style={{
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "auto",
-          paddingBottom: "100px",
-        }}
-      >
-        {files.length < totalCount && <ResetAllBar onReset={onReset} />}
-        {files.map(renderConflict)}
+      <div className="gitless-conflict-view">
+        <div className="gitless-conflict-scroll">
+          {files.map(renderConflict)}
+        </div>
+        {anyResolved && <ResetAllBar onReset={onReset} />}
       </div>
     </React.StrictMode>
   );

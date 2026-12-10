@@ -11,6 +11,7 @@ const resolveWith = async (
   const onResolved = vi.fn();
   render(
     <DiffView
+      filePath="test.md"
       initialRemoteText={remote}
       initialLocalText={local}
       contextLines={3}
@@ -18,7 +19,7 @@ const resolveWith = async (
     />,
   );
   fireEvent.click(await screen.findByText(button));
-  fireEvent.click(screen.getByText("Resolve conflict"));
+  fireEvent.click(screen.getByRole("button", { name: "Resolve conflict" }));
   return onResolved.mock.calls[0][0];
 };
 

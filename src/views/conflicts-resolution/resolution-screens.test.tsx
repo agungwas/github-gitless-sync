@@ -119,10 +119,69 @@ describe("NoConflictsScreen", () => {
 });
 
 describe("ResetAllBar", () => {
-  it("calls onReset", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("needs a second tap to reset", () => {
     const onReset = vi.fn();
     render(<ResetAllBar onReset={onReset} />);
+
     fireEvent.click(screen.getByText("Reset all conflicts"));
+    expect(onReset).not.toHaveBeenCalled();
+    expect(screen.getByText("Tap again to reset all")).toBeDefined();
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    fireEvent.click(screen.getByText("Tap again to reset all"));
     expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a second tap within 300ms of the first one", () => {
+    const onReset = vi.fn();
+    render(<ResetAllBar onReset={onReset} />);
+
+    fireEvent.click(screen.getByText("Reset all conflicts"));
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    fireEvent.click(screen.getByText("Tap again to reset all"));
+    expect(onReset).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    fireEvent.click(screen.getByText("Tap again to reset all"));
+    expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
+  it("announces the label change in a polite live region", () => {
+    const { container } = render(<ResetAllBar onReset={() => {}} />);
+    const region = container.querySelector('[aria-live="polite"]');
+    expect(region).not.toBeNull();
+    expect(region?.contains(screen.getByRole("button"))).toBe(true);
+  });
+
+  it("goes back to the first label after 2 seconds without a second tap", () => {
+    const onReset = vi.fn();
+    render(<ResetAllBar onReset={onReset} />);
+
+    fireEvent.click(screen.getByText("Reset all conflicts"));
+    act(() => {
+      vi.advanceTimersByTime(1999);
+    });
+    expect(screen.getByText("Tap again to reset all")).toBeDefined();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByText("Reset all conflicts")).toBeDefined();
+
+    // The tap after the timeout only asks again
+    fireEvent.click(screen.getByText("Reset all conflicts"));
+    expect(onReset).not.toHaveBeenCalled();
   });
 });

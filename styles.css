@@ -122,15 +122,350 @@
 }
 
 .gitless-collapsed-lines {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: var(--size-4-2);
-    padding: var(--size-4-1) var(--size-4-2);
     background-color: var(--background-secondary);
     color: var(--text-muted);
     border-top: 1px solid var(--background-modifier-border);
     border-bottom: 1px solid var(--background-modifier-border);
+    font-family: var(--font-interface);
     font-size: var(--font-ui-smaller);
 }
+
+/* Fills the text column next to the line number gutters, so the links stay
+   on screen. The label is on the left and the links on the right. */
+.gitless-collapsed-lines-content {
+    position: sticky;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--size-4-3);
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: var(--size-4-1) var(--size-4-2);
+}
+
+.gitless-collapsed-lines-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--size-4-3);
+    margin-left: auto;
+}
+
+/* Text links, to stand apart from the resolution buttons of each file */
+.gitless-collapsed-lines button:not(.clickable-icon) {
+    width: auto;
+    height: auto;
+    padding: var(--size-4-1) 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: var(--text-accent);
+    font-size: inherit;
+    cursor: pointer;
+}
+
+.gitless-collapsed-lines button:not(.clickable-icon):hover {
+    background: none;
+    box-shadow: none;
+    text-decoration: underline;
+}
+
+.gitless-collapsed-lines button:not(.clickable-icon):focus-visible {
+    box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.gitless-reset-all-bar {
+    display: flex;
+    justify-content: flex-start;
+    flex-shrink: 0;
+    padding: var(--size-4-2) var(--size-4-4);
+    /* Keeps the button above the floating navigation bar on phones */
+    padding-bottom: calc(var(--size-4-2) + var(--view-bottom-spacing, 0px));
+    border-top: 1px solid var(--background-modifier-border);
+}
+
+/* Phones drop the top margin of view-content, so the padding is set here */
+body.is-phone .padless-conflicts-view-container {
+    padding-top: calc(var(--safe-area-inset-top, 0px) + var(--size-4-2));
+}
+
+.gitless-conflict-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.gitless-conflict-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: 100px;
+}
+
+/* One card per file. No overflow: hidden, it would break the sticky header.
+   The width comes from the block layout, a width of 100% plus the side
+   margins would push the card past the screen. */
+.gitless-file-card {
+    min-width: 0;
+    margin: var(--size-4-3) var(--size-4-2);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m);
+}
+
+/* Compact header: the path and the badge on the first line, the conflict
+   controls on a second line that is only there while the file has blocks. */
+.gitless-file-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--size-4-2);
+    padding: 0 var(--size-4-2) var(--size-4-1);
+    background-color: var(--background-secondary);
+    border-bottom: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
+}
+
+.gitless-file-body {
+    min-width: 0;
+}
+
+.gitless-file-body[hidden] {
+    display: none;
+}
+
+/* Obsidian's phone rules set buttons to 44px high, so the height is explicit */
+.gitless-file-toggle {
+    flex: none;
+    width: 32px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.gitless-file-path {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 13px;
+    overflow-wrap: break-word;
+}
+
+.gitless-conflict-badge {
+    flex: none;
+    padding: 2px var(--size-4-2);
+    border-radius: var(--radius-s);
+    background-color: rgba(var(--color-yellow-rgb), 0.25);
+    color: var(--color-orange);
+    font-size: var(--font-ui-smaller);
+    font-weight: 600;
+}
+
+.gitless-file-controls {
+    flex: 1 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--size-4-2);
+    /* Lines up with the path: the toggle (32px) and its column gap (8px) */
+    padding-left: 40px;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+}
+
+/* Before and Next: 40px touch targets. Obsidian's phone rules set buttons to
+   44px, so the height is explicit here too. */
+.gitless-text-button {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 var(--size-4-1);
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: var(--text-accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.gitless-text-button:disabled {
+    color: var(--text-faint);
+    cursor: default;
+}
+
+.gitless-file-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+    padding: var(--size-4-2) var(--size-4-3);
+    border-top: 1px solid var(--background-modifier-border);
+}
+
+/* Small rectangular buttons, the file footer and the reset bar use them */
+.gitless-footer-button {
+    min-height: 40px;
+    padding: 0 var(--size-4-3);
+    background-color: var(--background-primary);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    box-shadow: none;
+    color: var(--text-normal);
+}
+
+.gitless-footer-button-primary {
+    background-color: var(--interactive-accent);
+    border-color: transparent;
+    color: var(--text-on-accent);
+}
+
+.gitless-footer-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.gitless-footer-resolve {
+    margin-left: auto;
+}
+
+/* The actions above a conflict block, plain text with no button chrome */
+.gitless-conflict-actions {
+    padding: var(--size-4-1) 0;
+    background-color: var(--background-secondary);
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+    user-select: none;
+}
+
+.gitless-conflict-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+/* Enabled actions are bold text, disabled ones are muted and not bold */
+.gitless-conflict-action {
+    height: auto;
+    min-height: 40px;
+    padding: 0 var(--size-4-1);
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: var(--text-normal);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.gitless-conflict-action:hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.gitless-conflict-actions .gitless-conflict-action {
+    color: var(--text-normal);
+}
+
+.gitless-conflict-actions .gitless-conflict-action:disabled {
+    color: var(--text-muted);
+    font-weight: 400;
+    cursor: default;
+}
+
+/* File badge once no conflict block is left */
+.gitless-conflict-badge.gitless-resolved-badge {
+    background-color: rgba(var(--color-green-rgb), 0.25);
+    color: var(--color-green);
+}
+
+/* The side header of a pair is the action that accepts that side */
+.gitless-side-header {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 40px;
+    margin: 0;
+    padding: var(--size-4-2) var(--size-4-3);
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    color: var(--text-normal);
+    font-size: var(--font-ui-small);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* Two classes, so Obsidian's own button rules don't take over the colours */
+.gitless-conflict-top .gitless-side-header.gitless-side-header-remote {
+    background-color: rgba(var(--color-blue-rgb), 0.25);
+    color: var(--text-normal);
+}
+
+.gitless-conflict-footer .gitless-side-header.gitless-side-header-local {
+    background-color: rgba(var(--color-cyan-rgb), 0.25);
+    color: var(--text-normal);
+}
+
+.gitless-side-header:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.gitless-action-divider {
+    color: var(--text-faint);
+}
+
+/* Remote is blue and local is teal, from the theme */
+.gitless-conflict-label {
+    padding: var(--size-4-1) var(--size-4-3);
+    color: var(--text-normal);
+    font-size: var(--font-ui-smaller);
+    font-weight: 600;
+    user-select: none;
+}
+
+.gitless-conflict-label-remote {
+    background-color: rgba(var(--color-blue-rgb), 0.25);
+}
+
+.gitless-conflict-label-local {
+    background-color: rgba(var(--color-cyan-rgb), 0.25);
+}
+
+.gitless-side-divider {
+    border-top: 2px solid var(--background-modifier-border-hover);
+}
+
+/* Line numbers of each side, one column per side */
+.gitless-gutter .cm-gutterElement {
+    min-width: 3ch;
+    padding: 0 var(--size-4-1);
+    color: var(--text-faint);
+    text-align: right;
+}
+
+/* Read-only preview of a resolved file: wrapped, selectable plain text */
+.gitless-resolved-preview {
+    margin: 0;
+    padding: var(--size-4-2) var(--size-4-3);
+    background-color: var(--background-primary);
+    color: var(--text-normal);
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-small);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.gitless-plugin-resolved {
+    margin: 0;
+    padding: var(--size-4-2) var(--size-4-3);
+    color: var(--text-normal);
+}
+

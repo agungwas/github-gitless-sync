@@ -90,17 +90,45 @@ export const ConflictsResolvedScreen = ({
   );
 };
 
+/// The armed reset disarms after this long without a second tap
+const RESET_CONFIRM_MS = 2000;
+/// A second tap sooner than this after arming is ignored, so a double tap can't reset
+const RESET_MIN_SECOND_TAP_MS = 300;
+
 /// Bar with the action to restore every conflict, shown once at least
-/// one file has been resolved.
-export const ResetAllBar = ({ onReset }: { onReset: () => void }) => (
-  <div
-    style={{
-      display: "flex",
-      justifyContent: "flex-end",
-      padding: "var(--size-4-2) var(--size-4-4)",
-      borderBottom: "1px solid var(--background-modifier-border)",
-    }}
-  >
-    <button onClick={onReset}>Reset all conflicts</button>
-  </div>
-);
+/// one file has been resolved. Resetting throws away every resolution, so the
+/// first tap only arms the button and a second tap, after a short pause, resets.
+export const ResetAllBar = ({ onReset }: { onReset: () => void }) => {
+  const [armed, setArmed] = React.useState(false);
+  const armedAtRef = React.useRef(0);
+
+  React.useEffect(() => {
+    if (!armed) {
+      return;
+    }
+    const timeout = setTimeout(() => setArmed(false), RESET_CONFIRM_MS);
+    return () => clearTimeout(timeout);
+  }, [armed]);
+
+  const onClick = () => {
+    if (!armed) {
+      armedAtRef.current = Date.now();
+      setArmed(true);
+      return;
+    }
+    if (Date.now() - armedAtRef.current < RESET_MIN_SECOND_TAP_MS) {
+      return;
+    }
+    setArmed(false);
+    onReset();
+  };
+
+  // The live region announces the label change to screen readers
+  return (
+    <div className="gitless-reset-all-bar" aria-live="polite">
+      <button type="button" className="gitless-footer-button" onClick={onClick}>
+        {armed ? "Tap again to reset all" : "Reset all conflicts"}
+      </button>
+    </div>
+  );
+};

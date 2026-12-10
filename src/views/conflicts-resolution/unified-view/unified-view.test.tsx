@@ -35,7 +35,7 @@ describe("UnifiedView", () => {
   it("reports every resolved file and only confirms after the countdown", () => {
     const props = renderView();
 
-    fireEvent.click(screen.getAllByText("Accept all local")[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Accept all local" })[0]);
     expect(props.onFileResolved).toHaveBeenLastCalledWith({
       filePath: "a.md",
       content: "local a",
@@ -43,7 +43,7 @@ describe("UnifiedView", () => {
     expect(screen.getByText("b.md")).toBeDefined();
     expect(screen.queryByText("All conflicts resolved")).toBeNull();
 
-    fireEvent.click(screen.getByText("Accept all remote"));
+    fireEvent.click(screen.getByRole("button", { name: "Accept all remote" }));
     expect(props.onFileResolved).toHaveBeenLastCalledWith({
       filePath: "b.md",
       content: "remote b",
@@ -64,8 +64,14 @@ describe("UnifiedView", () => {
     const props = renderView();
     expect(screen.queryByText("Reset all conflicts")).toBeNull();
 
-    fireEvent.click(screen.getAllByText("Accept all local")[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Accept all local" })[0]);
     fireEvent.click(screen.getByText("Reset all conflicts"));
+    expect(props.onReset).not.toHaveBeenCalled();
+    // A second tap must come at least 300ms after the first one
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    fireEvent.click(screen.getByText("Tap again to reset all"));
     expect(props.onReset).toHaveBeenCalledTimes(1);
   });
 

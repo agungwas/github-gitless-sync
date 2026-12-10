@@ -31,19 +31,28 @@ export class CollapsedWidget extends WidgetType {
     const row = document.createElement("div");
     row.classList.add("gitless-collapsed-lines");
 
-    const label = row.appendChild(document.createElement("span"));
+    // The row is as wide as the longest line, the content stays on screen
+    const content = row.appendChild(document.createElement("div"));
+    content.classList.add("gitless-collapsed-lines-content");
+
+    const label = content.appendChild(document.createElement("span"));
     label.textContent = `${hiddenLines} hidden ${hiddenLines === 1 ? "line" : "lines"}`;
 
-    const buttons: [string, ((view: EditorView) => void) | undefined][] = [
-      [`Show ${REVEAL_LINE_COUNT} above`, onRevealTop],
-      [`Show ${REVEAL_LINE_COUNT} below`, onRevealBottom],
-      ["Show all", onShowAll],
+    const links = content.appendChild(document.createElement("div"));
+    links.classList.add("gitless-collapsed-lines-links");
+
+    // The aria-label keeps the full action name, the text is the short link
+    const buttons: [string, string, ((view: EditorView) => void) | undefined][] = [
+      [`↑ ${REVEAL_LINE_COUNT}`, `Show ${REVEAL_LINE_COUNT} below`, onRevealBottom],
+      [`↓ ${REVEAL_LINE_COUNT}`, `Show ${REVEAL_LINE_COUNT} above`, onRevealTop],
+      ["All", "Show all", onShowAll],
     ];
-    for (const [text, onClick] of buttons) {
+    for (const [text, ariaLabel, onClick] of buttons) {
       if (!onClick) continue;
-      const button = row.appendChild(document.createElement("button"));
+      const button = links.appendChild(document.createElement("button"));
       button.type = "button";
       button.textContent = text;
+      button.setAttribute("aria-label", ariaLabel);
       button.addEventListener("click", () => onClick(view));
     }
     return row;

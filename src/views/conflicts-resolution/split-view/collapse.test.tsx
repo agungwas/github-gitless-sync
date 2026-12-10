@@ -53,19 +53,19 @@ describe("Split DiffView collapsed context", () => {
 
   it("applies a reveal from either pane to both", () => {
     render(<Harness onRemote={() => {}} />);
-    fireEvent.click(screen.getAllByText("Show 20 below")[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show 20 below" })[0]);
     expect(screen.getAllByText("26 hidden lines")).toHaveLength(2);
-    fireEvent.click(screen.getAllByText("Show 20 above")[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show 20 above" })[1]);
     expect(screen.getAllByText("27 hidden lines")).toHaveLength(2);
     // First run, right pane
-    fireEvent.click(screen.getAllByText("Show all")[2]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show all" })[2]);
     expect(screen.queryByText("26 hidden lines")).toBeNull();
     expect(screen.getAllByText("27 hidden lines")).toHaveLength(2);
   });
 
   it("rebuilds the collapsed runs after accept and reset", () => {
     const { container } = render(<Harness onRemote={() => {}} />);
-    fireEvent.click(screen.getAllByText("Show all")[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show all" })[0]);
     fireEvent.click(
       container.querySelector('[aria-label="Overwrite left lines"]')!,
     );

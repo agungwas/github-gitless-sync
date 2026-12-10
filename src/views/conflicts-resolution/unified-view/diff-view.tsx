@@ -1,22 +1,39 @@
 import * as React from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { EditorView } from "@codemirror/view";
-import { Text } from "@codemirror/state";
+import { Extension, StateField, Text } from "@codemirror/state";
 
 import diff, { DiffChunk } from "../diff";
-import { createRangesStateField } from "./ranges-state-field";
+import {
+  conflictBlockStarts,
+  createRangesStateField,
+  stepBlockIndex,
+} from "./ranges-state-field";
 import {
   createLineDecorations,
   createResolutionDecorations,
 } from "./decorations";
+import { createLineNumberGutters } from "./line-numbers";
 import { createCollapseStateField } from "../collapse-state-field";
 import { computeCollapsedRegions } from "../collapse";
+import FileCard from "./file-card";
+import { assignBlocks, SourceSpan } from "./block-reset";
+import { toLf, withLineEndings } from "./line-endings";
 
 interface DiffViewProps {
+  filePath: string;
   initialRemoteText: string;
   initialLocalText: string;
   onConflictResolved: (content: string) => void;
   contextLines: number;
+  // Set once the file is resolved: the editor is replaced by a read-only
+  // preview of this content and every footer button is disabled
+  resolvedContent?: string;
+}
+
+interface EditorSetup {
+  extensions: Extension[];
+  rangesStateField: StateField<ConflictRange[]>;
 }
 
 /// Create a unique document that combines text from the remote
@@ -28,7 +45,7 @@ const createUnifiedDocument = (
   remoteText: string,
   localText: string,
   diffChunks: DiffChunk[],
-): { doc: string; lineRanges: ConflictRange[] } => {
+): { doc: string; lineRanges: SourceSpan[] } => {
   const sortedChunks = [...diffChunks].sort(
     (a, b) => a.startLeftLine - b.startLeftLine,
   );
@@ -37,9 +54,9 @@ const createUnifiedDocument = (
   const localLines = localText.split(/\r?\n/);
 
   let result: string[] = [];
-  let lineRanges: ConflictRange[] = [];
+  let lineRanges: SourceSpan[] = [];
   let linePosition = 0;
-  let currentRange: ConflictRange | null = null;
+  let currentRange: SourceSpan | null = null;
 
   let remoteTextLine = 1;
   let localTextLine = 1;
@@ -116,158 +133,208 @@ const createUnifiedDocument = (
 };
 
 const DiffView: React.FC<DiffViewProps> = ({
+  filePath,
   initialRemoteText,
   initialLocalText,
   onConflictResolved,
   contextLines,
+  resolvedContent,
 }) => {
+  const resolved = resolvedContent !== undefined;
   const editorViewRef = React.useRef<EditorView | null>(null);
+  // Index into the conflict blocks of the block that Next or Before went to last
+  const blockRef = React.useRef(-1);
 
   // Memoize so these are stable references across re-renders.
   // Without this, lineRanges would be a new array on every render (e.g. when
-  // setHasConflicts fires), causing the extensions useMemo below to recompute
-  // and recreate the rangesStateField with original values — resetting all
-  // conflict resolution progress and blanking the editor.
-  const { diffChunks, doc, lineRanges } = React.useMemo(() => {
-    const chunks = diff(initialRemoteText, initialLocalText);
-    const unified = createUnifiedDocument(initialRemoteText, initialLocalText, chunks);
-    return { diffChunks: chunks, doc: unified.doc, lineRanges: unified.lineRanges };
+  // the conflict count updates), causing the editor setup below to be rebuilt
+  // with original values, resetting all conflict resolution progress and
+  // blanking the editor.
+  const { doc, ranges, blocks } = React.useMemo(() => {
+    // Compare with LF on both sides, so a line ending alone is not a conflict
+    const remoteLf = toLf(initialRemoteText);
+    const localLf = toLf(initialLocalText);
+    const chunks = diff(remoteLf, localLf);
+    const unified = createUnifiedDocument(remoteLf, localLf, chunks);
+    const assigned = assignBlocks(unified.lineRanges, Text.of(unified.doc.split("\n")));
+    return { doc: unified.doc, ranges: assigned.ranges, blocks: assigned.blocks };
   }, [initialRemoteText, initialLocalText]);
 
-  const [hasConflicts, setHasConflicts] = React.useState(diffChunks.length > 0);
+  const [blockCount, setBlockCount] = React.useState(
+    () => conflictBlockStarts(ranges).length,
+  );
   const [resetKey, setResetKey] = React.useState(0);
 
   const resetConflicts = () => {
     setResetKey((prev) => prev + 1);
-    setHasConflicts(diffChunks.length > 0);
+    setBlockCount(conflictBlockStarts(ranges).length);
+    blockRef.current = -1;
   };
 
   // Use a ref instead of useMemo to guarantee extensions stability.
   // React's useMemo is a performance hint, not a semantic guarantee — it may
   // discard and recompute the value even when deps haven't changed. If that
   // happens mid-session, react-codemirror calls view.reconfigure(), which
-  // re-initialises the StateField with the original lineRanges (positions
+  // re-initialises the StateField with the original ranges (positions
   // based on the full original document) while the current doc is already
   // shorter due to user resolution actions. The decoration compute then calls
   // lineAt() with an out-of-bounds position and throws RangeError.
   // The component is keyed on resetKey, so a reset triggers a full remount
   // and this ref is naturally re-initialised to null.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const extensionsRef = React.useRef<any[] | null>(null);
-  if (extensionsRef.current === null) {
-    const conflictRangesField = createRangesStateField(lineRanges);
+  const editorSetupRef = React.useRef<EditorSetup | null>(null);
+  if (editorSetupRef.current === null) {
+    const conflictRangesField = createRangesStateField(ranges);
     // Line numbers of everything that differs between remote and local.
     const text = Text.of(doc.split("\n"));
-    const changedRegions = lineRanges
+    const changedRegions = ranges
       .filter((range) => range.source !== "both")
       .map((range) => ({
         start: text.lineAt(range.from).number,
         end: text.lineAt(range.to).number + 1,
       }));
-    extensionsRef.current = [
-      createCollapseStateField(
-        computeCollapsedRegions(changedRegions, text.lines, contextLines),
-      ),
-      conflictRangesField,
-      createLineDecorations(conflictRangesField),
-      createResolutionDecorations(
+    editorSetupRef.current = {
+      rangesStateField: conflictRangesField,
+      extensions: [
+        createCollapseStateField(
+          computeCollapsedRegions(changedRegions, text.lines, contextLines),
+        ),
         conflictRangesField,
-        () => editorViewRef.current!,
-      ),
-      EditorView.updateListener.of((update) => {
-        const conflictRanges = update.state.field(conflictRangesField);
-        const hasUnsolved = conflictRanges.some(
-          (range) => range.source === "remote" || range.source === "local",
-        );
-        setHasConflicts(hasUnsolved);
-      }),
-      EditorView.editable.of(true),
-      EditorView.theme({
-        "&": {
-          backgroundColor: "var(--background-primary)",
-          color: "var(--text-normal)",
-          borderTop: "1px solid var(--background-modifier-border)",
-          borderBottom: "1px solid var(--background-modifier-border)",
-        },
-        ".cm-content": {
-          padding: 0,
-          caretColor: "var(--caret-color)",
-          fontSize: "var(--font-text-size)",
-          fontFamily: "var(--font-text)",
-        },
-        "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": {
-          background: "var(--text-selection)",
-        },
-        "&.cm-focused": {
-          outline: 0,
-        },
-        "&.cm-focused .cm-cursor": {
-          borderLeftColor: "var(--text-normal)",
-        },
-        ".cm-addedLine": {
-          backgroundColor: "rgba(var(--color-green-rgb, 71, 167, 71), 0.15)",
-        },
-        ".cm-deletedLine": {
-          backgroundColor: "rgba(var(--color-red-rgb, 251, 70, 76), 0.15)",
-        },
-      }),
-    ];
+        createLineDecorations(conflictRangesField),
+        createResolutionDecorations(
+          conflictRangesField,
+          () => editorViewRef.current!,
+          blocks,
+        ),
+        createLineNumberGutters(conflictRangesField),
+        EditorView.lineWrapping,
+        EditorView.updateListener.of((update) => {
+          const conflictRanges = update.state.field(conflictRangesField);
+          setBlockCount(conflictBlockStarts(conflictRanges).length);
+        }),
+        EditorView.editable.of(true),
+        EditorView.theme({
+          "&": {
+            backgroundColor: "var(--background-primary)",
+            color: "var(--text-normal)",
+            borderTop: "1px solid var(--background-modifier-border)",
+            borderBottom: "1px solid var(--background-modifier-border)",
+          },
+          ".cm-content": {
+            padding: 0,
+            caretColor: "var(--caret-color)",
+            fontSize: "var(--font-text-size)",
+            fontFamily: "var(--font-text)",
+          },
+          "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": {
+            background: "var(--text-selection)",
+          },
+          "&.cm-focused": {
+            outline: 0,
+          },
+          "&.cm-focused .cm-cursor": {
+            borderLeftColor: "var(--text-normal)",
+          },
+          // Remote is blue and local is teal, so no red or green
+          ".cm-addedLine": {
+            backgroundColor: "rgba(var(--color-cyan-rgb, 8, 185, 204), 0.2)",
+          },
+          ".cm-deletedLine": {
+            backgroundColor: "rgba(var(--color-blue-rgb, 62, 99, 226), 0.15)",
+          },
+        }),
+      ],
+    };
   }
-  const extensions = extensionsRef.current;
+  const { extensions, rangesStateField } = editorSetupRef.current;
+
+  // Scrolls to the next or previous unresolved block, wrapping around the ends
+  const goToBlock = (step: 1 | -1) => {
+    const view = editorViewRef.current;
+    if (!view) {
+      return;
+    }
+    const ranges = view.state.field(rangesStateField);
+    const starts = conflictBlockStarts(ranges);
+    if (starts.length === 0) {
+      return;
+    }
+    blockRef.current = stepBlockIndex(blockRef.current, starts.length, step);
+    const block = ranges[starts[blockRef.current]];
+    view.dispatch({
+      effects: EditorView.scrollIntoView(block.from, { y: "center" }),
+    });
+  };
 
   return (
-    <div
-      style={{
-        width: "100%",
-        display: "flex",
-        flexDirection: "column",
-      }}
+    <FileCard
+      filePath={filePath}
+      conflictCount={resolved ? undefined : blockCount}
+      resolved={resolved}
+      onPrevious={() => goToBlock(-1)}
+      onNext={() => goToBlock(1)}
     >
-      <CodeMirror
-        key={resetKey}
-        value={doc}
-        theme="none"
-        basicSetup={false}
-        extensions={extensions}
-        onCreateEditor={(view: EditorView) => {
-          editorViewRef.current = view;
-        }}
-      />
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          gap: "var(--size-4-4)",
-          paddingTop: "var(--size-4-4)",
-        }}
-      >
-        <button onClick={() => onConflictResolved(initialRemoteText)}>
-          Accept all remote
-        </button>
-        <button onClick={() => onConflictResolved(initialLocalText)}>
-          Accept all local
-        </button>
-        <button onClick={resetConflicts}>Reset conflicts</button>
+      {resolved ? (
+        <pre className="gitless-resolved-preview">{resolvedContent}</pre>
+      ) : (
+        <CodeMirror
+          key={resetKey}
+          value={doc}
+          theme="none"
+          basicSetup={false}
+          extensions={extensions}
+          onCreateEditor={(view: EditorView) => {
+            editorViewRef.current = view;
+          }}
+        />
+      )}
+      <div className="gitless-file-footer" style={{ flexWrap: "wrap" }}>
         <button
-          style={
-            hasConflicts
-              ? {}
-              : {
-                  backgroundColor: "var(--interactive-accent)",
-                  color: "var(--text-on-accent)",
-                }
+          type="button"
+          className="gitless-footer-button"
+          aria-label="Accept all remote"
+          disabled={resolved || blockCount === 0}
+          onClick={() => onConflictResolved(initialRemoteText)}
+        >
+          All remote
+        </button>
+        <button
+          type="button"
+          className="gitless-footer-button"
+          aria-label="Accept all local"
+          disabled={resolved || blockCount === 0}
+          onClick={() => onConflictResolved(initialLocalText)}
+        >
+          All local
+        </button>
+        <button
+          type="button"
+          className="gitless-footer-button"
+          aria-label="Reset conflicts"
+          disabled={resolved}
+          onClick={resetConflicts}
+        >
+          Reset
+        </button>
+        <button
+          type="button"
+          className={
+            !resolved && blockCount === 0
+              ? "gitless-footer-button gitless-footer-resolve gitless-footer-button-primary"
+              : "gitless-footer-button gitless-footer-resolve"
           }
-          disabled={hasConflicts}
+          aria-label="Resolve conflict"
+          disabled={resolved || blockCount > 0}
           onClick={() => {
             const content = editorViewRef.current!.state.doc.toString();
-            onConflictResolved(content);
+            onConflictResolved(
+              withLineEndings(content, initialLocalText, initialRemoteText),
+            );
           }}
         >
-          Resolve conflict
+          Resolve
         </button>
       </div>
-    </div>
+    </FileCard>
   );
 };
 
