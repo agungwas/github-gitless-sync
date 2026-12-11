@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 import DiffView from "./diff-view";
 
 describe("Unified DiffView", () => {
-  it("should have flexWrap: 'wrap' on the footer buttons container to prevent mobile overflow", () => {
+  it("keeps the file actions on one row, styled by the stylesheet only", () => {
     render(
       <DiffView
         filePath="test.md"
@@ -15,11 +15,12 @@ describe("Unified DiffView", () => {
       />
     );
 
-    // The footer holds the Reset button, so its parent is the footer container
+    // The row holds the Reset button, so its parent is the actions container
     const resetButton = screen.getByRole("button", { name: "Reset conflicts" });
     const container = resetButton.parentElement;
 
-    expect(container).toBeDefined();
-    expect(container?.style.flexWrap).toBe("wrap");
+    expect(container?.className).toBe("gitless-file-actions");
+    // An inline flex-wrap would override the one-row rule
+    expect(container?.style.flexWrap).toBe("");
   });
 });

@@ -62,17 +62,17 @@ describe("Reset conflict restores the block's original lines", () => {
     expect(screen.getByText("3 conflicts")).toBeDefined();
   });
 
-  it("Accept remote (above), then Reset conflict", () => {
+  it("Accept remote, then Reset conflict", () => {
     const { container } = renderFile(REMOTE3, LOCAL3);
-    press(container, 1, "Accept remote (above)");
+    press(container, 1, "Accept remote");
     expect(docText(container)).toBe("R1\nk\nR2\nL2\n\nR3\nL3");
     press(container, 1, "Reset conflict");
     expect(docText(container)).toBe(ORIG3);
   });
 
-  it("Accept local (below), then Reset conflict", () => {
+  it("Accept local, then Reset conflict", () => {
     const { container } = renderFile(REMOTE3, LOCAL3);
-    press(container, 1, "Accept local (below)");
+    press(container, 1, "Accept local");
     expect(docText(container)).toBe("L1\nk\nR2\nL2\n\nR3\nL3");
     press(container, 1, "Reset conflict");
     expect(docText(container)).toBe(ORIG3);
@@ -118,7 +118,7 @@ describe("Reset conflict restores the block's original lines", () => {
 
   it("resets a partly resolved block without touching the lines around it", () => {
     const { container } = renderFile(REMOTE3, LOCAL3);
-    press(container, 3, "Accept local (below)");
+    press(container, 3, "Accept local");
     expect(docText(container)).toBe("R1\nL1\nk\nR2\nL2\n\nL3");
     press(container, 2, "Discard both");
     expect(docText(container)).toBe("R1\nL1\nk\n\nL3");
@@ -178,7 +178,7 @@ describe("Reset conflict restores the block's original lines", () => {
   });
 
   it.each([1, 2, 3])("every action on block %i, then Reset conflict, restores the document", (id) => {
-    for (const action of ["Accept remote (above)", "Accept local (below)", "Accept both", "Discard both"]) {
+    for (const action of ["Accept remote", "Accept local", "Accept both", "Discard both"]) {
       const { container, unmount } = renderFile(REMOTE3, LOCAL3);
       press(container, id, action);
       // Accept both keeps every line, the other actions change the document
@@ -195,11 +195,11 @@ describe("Reset conflict restores the block's original lines", () => {
 
   it("mixed order across the three blocks, then resets in another order", () => {
     const { container } = renderFile(REMOTE3, LOCAL3);
-    press(container, 2, "Accept local (below)");
+    press(container, 2, "Accept local");
     expect(docText(container)).toBe("R1\nL1\nk\nL2\n\nR3\nL3");
     press(container, 3, "Discard both");
     expect(docText(container)).toBe("R1\nL1\nk\nL2\n");
-    press(container, 1, "Accept remote (above)");
+    press(container, 1, "Accept remote");
     expect(docText(container)).toBe("R1\nk\nL2\n");
     press(container, 3, "Reset conflict");
     expect(docText(container)).toBe("R1\nk\nL2\n\nR3\nL3");

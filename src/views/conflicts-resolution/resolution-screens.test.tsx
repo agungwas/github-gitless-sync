@@ -6,6 +6,7 @@ import {
   NoConflictsScreen,
   ResetAllBar,
 } from "./resolution-screens";
+import { Notice } from "obsidian";
 
 // Each tick schedules the next one after React re-rendered, so time has to be
 // advanced one second at a time.
@@ -126,11 +127,21 @@ describe("ResetAllBar", () => {
     vi.useRealTimers();
   });
 
+  it("shows a notice and turns the button red after the first tap", () => {
+    vi.mocked(Notice).mockClear();
+    render(<ResetAllBar onReset={() => {}} />);
+
+    fireEvent.click(screen.getByText("Reset all files"));
+
+    expect(Notice).toHaveBeenCalledWith("Tap again to reset all files", 2000);
+    expect(screen.getByRole("button").classList.contains("is-armed")).toBe(true);
+  });
+
   it("needs a second tap to reset", () => {
     const onReset = vi.fn();
     render(<ResetAllBar onReset={onReset} />);
 
-    fireEvent.click(screen.getByText("Reset all conflicts"));
+    fireEvent.click(screen.getByText("Reset all files"));
     expect(onReset).not.toHaveBeenCalled();
     expect(screen.getByText("Tap again to reset all")).toBeDefined();
 
@@ -145,7 +156,7 @@ describe("ResetAllBar", () => {
     const onReset = vi.fn();
     render(<ResetAllBar onReset={onReset} />);
 
-    fireEvent.click(screen.getByText("Reset all conflicts"));
+    fireEvent.click(screen.getByText("Reset all files"));
     act(() => {
       vi.advanceTimersByTime(100);
     });
@@ -170,7 +181,7 @@ describe("ResetAllBar", () => {
     const onReset = vi.fn();
     render(<ResetAllBar onReset={onReset} />);
 
-    fireEvent.click(screen.getByText("Reset all conflicts"));
+    fireEvent.click(screen.getByText("Reset all files"));
     act(() => {
       vi.advanceTimersByTime(1999);
     });
@@ -178,10 +189,10 @@ describe("ResetAllBar", () => {
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(screen.getByText("Reset all conflicts")).toBeDefined();
+    expect(screen.getByText("Reset all files")).toBeDefined();
 
     // The tap after the timeout only asks again
-    fireEvent.click(screen.getByText("Reset all conflicts"));
+    fireEvent.click(screen.getByText("Reset all files"));
     expect(onReset).not.toHaveBeenCalled();
   });
 });

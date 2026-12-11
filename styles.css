@@ -8,82 +8,233 @@
     width: 100%;
 }
 
-.gitless-logs-content {
-    max-height: 60vh;
+/* Phones show the modal full screen already */
+body:not(.is-phone) .modal.gitless-logs-modal {
+    width: min(1100px, 92vw);
+}
+
+.gitless-logs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-2);
+    min-height: 0;
+}
+
+.gitless-logs.is-narrow {
+    height: 80vh;
+}
+
+.gitless-logs.is-wide {
+    flex-direction: row;
+    height: 70vh;
+    min-height: 26rem;
+    gap: 0;
+}
+
+.gitless-logs [hidden] {
+    display: none !important;
+}
+
+.gitless-logs-page {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.gitless-logs.is-wide .gitless-logs-list-page {
+    flex: 0 0 40%;
+    border-right: 1px solid var(--background-modifier-border);
+}
+
+.gitless-logs.is-wide .gitless-logs-session-page {
+    padding-left: var(--size-4-4);
+}
+
+.gitless-logs-page-header {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+    min-height: 2rem;
+}
+
+.gitless-logs .gitless-logs-page-header .gitless-logs-close {
+    margin-left: auto;
+}
+
+.gitless-logs-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gitless-logs-search {
+    margin: var(--size-4-2) 0;
+}
+
+.gitless-logs-search input[type="search"] {
+    width: 100%;
+    height: 2.25rem;
+    min-height: 2.25rem;
+}
+
+.gitless-logs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-2-2);
+    margin-bottom: var(--size-4-2);
+}
+
+.gitless-logs .gitless-logs-chip {
+    height: 1.75rem !important;
+    min-height: 1.75rem !important;
+    padding: 0 var(--size-4-3);
+    border: none;
+    border-radius: 999px;
+    box-shadow: none;
+    background: var(--background-secondary);
+    color: var(--text-normal);
+    font-size: 12.5px;
+}
+
+.gitless-logs .gitless-logs-chip.is-active {
+    background: var(--interactive-accent);
+    color: var(--text-on-accent);
+}
+
+.gitless-logs-body {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
     user-select: text;
 }
 
-.gitless-logs-actions {
+.gitless-logs-status {
+    margin: var(--size-4-4);
+    color: var(--text-muted);
+}
+
+.gitless-logs-session-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gitless-logs-session-list > li {
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.gitless-logs .gitless-logs-session {
+    display: grid;
+    height: auto;
+    min-height: 44px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+    padding: var(--size-4-3) var(--size-4-2);
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    text-align: left;
+    white-space: normal;
+    cursor: pointer;
+}
+
+/* Two classes, to win over the transparent background of the row */
+.gitless-logs .gitless-logs-session.is-selected {
+    background: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.15);
+}
+
+.gitless-logs-session-heading {
     display: flex;
-    gap: var(--size-4-2);
-    margin-top: var(--size-4-4);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--size-2-2);
+    min-width: 0;
 }
 
-.gitless-logs-actions button.gitless-logs-clean {
-    margin-right: auto;
-    background-color: var(--color-blue);
-    color: var(--text-on-accent);
+.gitless-logs-session-summary {
+    grid-column: 1;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
 }
 
-.gitless-logs-table {
-    width: max-content;
-    max-width: 100%;
-    border-collapse: collapse;
+.gitless-logs-session-chevron {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    color: var(--text-faint);
+}
+
+.gitless-logs-badge {
+    padding: 0 var(--size-4-2);
+    border-radius: var(--radius-s);
+    font-size: var(--font-ui-smaller);
+    font-weight: 600;
+}
+
+.gitless-logs-badge.is-warn {
+    background: rgba(var(--color-yellow-rgb), 0.2);
+    color: var(--text-warning);
+}
+
+.gitless-logs-badge.is-error {
+    background: rgba(var(--color-red-rgb), 0.15);
+    color: var(--text-error);
+}
+
+.gitless-log-entries {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gitless-log-entry {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--size-4-3);
+    padding: var(--size-4-2) var(--size-4-3);
+    border-bottom: 1px solid var(--background-modifier-border);
     font-size: var(--font-ui-small);
 }
 
-.gitless-logs-table th,
-.gitless-logs-table td {
-    padding: var(--size-4-2);
-    border-bottom: 1px solid var(--background-modifier-border);
-    text-align: left;
-    vertical-align: top;
+.gitless-log-entry.is-warn {
+    background: rgba(var(--color-yellow-rgb), 0.15);
 }
 
-.gitless-logs-table th {
-    position: sticky;
-    top: 0;
-    background: var(--background-primary);
+.gitless-log-entry.is-error {
+    background: rgba(var(--color-red-rgb), 0.12);
 }
 
-.gitless-logs-table th:first-child,
-.gitless-logs-table td:first-child {
-    width: 1%;
+.gitless-log-entry-time {
+    color: var(--text-muted);
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
-.gitless-logs-table th:last-child,
-.gitless-logs-table td:last-child {
-    width: 1%;
-    text-align: right;
-    white-space: nowrap;
+.gitless-log-entry-body {
+    min-width: 0;
 }
 
-.gitless-logs-table td:nth-child(2) {
-    min-width: 12rem;
+.gitless-log-entry-message {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
-.gitless-log-expandable-row {
-    cursor: pointer;
-}
-
-.gitless-logs-table button.gitless-log-details-toggle,
-.gitless-logs-table button.gitless-log-details-toggle:hover,
-.gitless-logs-table button.gitless-log-details-toggle:focus,
-.gitless-logs-table button.gitless-log-details-toggle:active {
-    display: flex;
-    width: 100%;
+.gitless-logs .gitless-log-entry-toggle {
+    display: block;
     height: auto;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--size-4-2);
-    appearance: none;
-    border: 0;
-    border-radius: 0;
+    min-height: 0;
+    width: 100%;
+    margin: 0;
     padding: 0;
+    border: none;
+    border-radius: 0;
     background: transparent;
     box-shadow: none;
     color: inherit;
@@ -92,33 +243,102 @@
     cursor: pointer;
 }
 
-.gitless-log-details-toggle span:first-child {
-    min-width: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.gitless-log-details-indicator {
-    flex: none;
-}
-
-.gitless-log-details-toggle:focus-visible {
+.gitless-log-entry-toggle:focus-visible {
     outline: 2px solid var(--interactive-accent);
     outline-offset: 2px;
 }
 
-.gitless-log-additional-data {
-    max-width: 100%;
-    margin: var(--size-4-2) 0 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-family: var(--font-monospace);
+.gitless-log-entry-preview {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-@media (max-width: 40rem) {
-    .gitless-logs-table td:nth-child(2) {
-        min-width: 10rem;
-    }
+.gitless-log-entry-data {
+    max-width: 100%;
+    margin: var(--size-4-2) 0 0;
+    padding: var(--size-4-2);
+    border-radius: var(--radius-s);
+    background: var(--background-secondary);
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-smaller);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.gitless-log-entry-level {
+    font-size: var(--font-ui-smaller);
+    font-weight: 600;
+    text-align: right;
+}
+
+.gitless-log-entry.is-warn .gitless-log-entry-level {
+    color: var(--text-warning);
+}
+
+.gitless-log-entry.is-error .gitless-log-entry-level {
+    color: var(--text-error);
+}
+
+/* JSON colours of an expanded log entry, from the theme */
+.gitless-json-key {
+    color: var(--color-blue);
+}
+
+.gitless-json-string {
+    color: var(--color-green);
+}
+
+.gitless-json-number {
+    color: var(--color-orange);
+}
+
+.gitless-json-literal {
+    color: var(--color-purple);
+}
+
+.gitless-json-null {
+    color: var(--text-muted);
+}
+
+.gitless-logs-load-more {
+    display: block;
+    margin: var(--size-4-3) auto;
+}
+
+.gitless-logs-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--size-4-2);
+    margin-top: var(--size-4-2);
+    padding-top: var(--size-4-2);
+    border-top: 1px solid var(--background-modifier-border);
+}
+
+.gitless-logs .gitless-logs-button {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 var(--size-4-3);
+    border-radius: var(--radius-s);
+    font-size: 12.5px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.gitless-logs .gitless-logs-close,
+.gitless-logs .gitless-logs-back {
+    padding: 0 var(--size-4-2);
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    color: var(--text-accent);
+}
+
+.gitless-logs .gitless-logs-clean.is-armed {
+    background-color: var(--color-red);
+    color: var(--text-on-accent);
 }
 
 .gitless-collapsed-lines {
@@ -187,6 +407,17 @@
     border-top: 1px solid var(--background-modifier-border);
 }
 
+/* Red while waiting for the second tap, like Clean in the logs */
+.gitless-reset-all-bar button.gitless-footer-button.is-armed:not(.clickable-icon) {
+    background-color: var(--color-red);
+    color: var(--text-on-accent);
+}
+
+/* The desktop status bar floats over the bottom of a narrow pane */
+body:not(.is-phone) .gitless-reset-all-bar {
+    padding-bottom: calc(var(--size-4-2) + 28px);
+}
+
 /* Phones drop the top margin of view-content, so the padding is set here */
 body.is-phone .padless-conflicts-view-container {
     padding-top: calc(var(--safe-area-inset-top, 0px) + var(--size-4-2));
@@ -209,6 +440,8 @@ body.is-phone .padless-conflicts-view-container {
    The width comes from the block layout, a width of 100% plus the side
    margins would push the card past the screen. */
 .gitless-file-card {
+    /* For the tight layout at the end of this file */
+    container-type: inline-size;
     min-width: 0;
     margin: var(--size-4-3) var(--size-4-2);
     border: 1px solid var(--background-modifier-border);
@@ -240,7 +473,7 @@ body.is-phone .padless-conflicts-view-container {
 }
 
 /* Obsidian's phone rules set buttons to 44px high, so the height is explicit */
-.gitless-file-toggle {
+button.gitless-file-toggle:not(.clickable-icon) {
     flex: none;
     width: 32px;
     height: 40px;
@@ -249,11 +482,26 @@ body.is-phone .padless-conflicts-view-container {
     background: none;
     border: none;
     box-shadow: none;
+    border-radius: 0;
     color: var(--text-muted);
     cursor: pointer;
 }
 
+/* A drawn chevron, so the size does not depend on the font */
+.gitless-chevron {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--text-normal);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .gitless-file-path {
+    cursor: pointer;
+    /* As tall as the chevron button */
+    padding: var(--size-4-3) 0;
     flex: 1 1 0;
     min-width: 0;
     font-size: 13px;
@@ -282,62 +530,118 @@ body.is-phone .padless-conflicts-view-container {
     font-size: var(--font-ui-smaller);
 }
 
-/* Before and Next: 40px touch targets. Obsidian's phone rules set buttons to
-   44px, so the height is explicit here too. */
-.gitless-text-button {
-    height: 40px;
-    min-height: 40px;
-    padding: 0 var(--size-4-1);
+/* Before and Next. Obsidian's phone rules set buttons to 44px high, so the
+   height is explicit. */
+button.gitless-text-button:not(.clickable-icon) {
+    height: auto;
+    min-height: 0;
+    /* The same as the other text actions */
+    padding: var(--size-4-2) var(--size-4-1);
     background: none;
     border: none;
     box-shadow: none;
+    border-radius: 0;
     color: var(--text-accent);
     font: inherit;
     cursor: pointer;
 }
 
-.gitless-text-button:disabled {
-    color: var(--text-faint);
+button.gitless-text-button:not(.clickable-icon):disabled {
+    color: var(--text-muted);
     cursor: default;
+    opacity: 0.7;
 }
 
-.gitless-file-footer {
+/* A full row of the header, under the conflict controls */
+.gitless-file-header-actions {
+    flex: 1 0 100%;
+}
+
+.gitless-file-header-actions[hidden] {
+    display: none;
+}
+
+.gitless-file-actions {
     display: flex;
+    /* One row when they fit, otherwise they wrap instead of being cut off */
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--size-4-2);
-    padding: var(--size-4-2) var(--size-4-3);
-    border-top: 1px solid var(--background-modifier-border);
+    gap: 0;
+    padding-block: 0 var(--size-4-1);
 }
 
 /* Small rectangular buttons, the file footer and the reset bar use them */
-.gitless-footer-button {
+button.gitless-footer-button:not(.clickable-icon) {
     min-height: 40px;
-    padding: 0 var(--size-4-3);
+    padding: 0 var(--size-4-2);
     background-color: var(--background-primary);
     border: 1px solid var(--background-modifier-border);
-    border-radius: var(--radius-s);
+    border-radius: 0;
     box-shadow: none;
     color: var(--text-normal);
 }
 
-.gitless-footer-button-primary {
+button.gitless-footer-button-primary:not(.clickable-icon) {
     background-color: var(--interactive-accent);
     border-color: transparent;
     color: var(--text-on-accent);
 }
 
-.gitless-footer-button:disabled {
+button.gitless-footer-button:not(.clickable-icon):disabled {
     opacity: 0.5;
     cursor: default;
 }
 
-.gitless-footer-resolve {
-    margin-left: auto;
+.gitless-reset-all-bar button.gitless-footer-button:not(.clickable-icon),
+.gitless-file-actions button.gitless-footer-button:not(.clickable-icon) {
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    padding: var(--size-4-2);
+    border-radius: var(--radius-m);
+    white-space: nowrap;
+}
+
+/* Narrow phones: less space around the text */
+@media (max-width: 380px) {
+    .gitless-file-actions .gitless-action-divider {
+        margin: 0 var(--size-4-1);
+    }
+
+    .gitless-file-actions button.gitless-footer-button:not(.clickable-icon) {
+        padding: var(--size-2-3);
+        font-size: var(--font-ui-smaller);
+    }
+}
+
+/* The file actions are plain text, starting where "N conflicts" starts */
+.gitless-file-actions {
+    padding-left: 40px;
+}
+
+.gitless-file-actions button.gitless-footer-button:not(.clickable-icon) {
+    padding: var(--size-4-2) 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    color: var(--text-normal);
+    font-weight: 700;
+}
+
+.gitless-file-actions button.gitless-footer-button-primary:not(.clickable-icon) {
+    color: var(--text-accent);
+}
+
+.gitless-file-actions button.gitless-footer-button:not(.clickable-icon):disabled {
+    opacity: 0.7;
+    color: var(--text-muted);
+    font-weight: 400;
 }
 
 /* The actions above a conflict block, plain text with no button chrome */
 .gitless-conflict-actions {
-    padding: var(--size-4-1) 0;
+    padding: 0;
     background-color: var(--background-secondary);
     color: var(--text-muted);
     font-size: var(--font-ui-smaller);
@@ -348,23 +652,27 @@ body.is-phone .padless-conflicts-view-container {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    /* With the 4px of each action, the text starts at 8px like the side headers */
+    padding: 0 var(--size-4-1);
 }
 
 /* Enabled actions are bold text, disabled ones are muted and not bold */
-.gitless-conflict-action {
+button.gitless-conflict-action:not(.clickable-icon) {
     height: auto;
-    min-height: 40px;
-    padding: 0 var(--size-4-1);
+    min-height: 0;
+    /* With the 4px of the row: 8px on every side, like the left edge */
+    padding: var(--size-4-2) var(--size-4-1);
     background: none;
     border: none;
     box-shadow: none;
+    border-radius: 0;
     color: var(--text-normal);
     font: inherit;
     font-weight: 700;
     cursor: pointer;
 }
 
-.gitless-conflict-action:hover:not(:disabled) {
+button.gitless-conflict-action:not(.clickable-icon):hover:not(:disabled) {
     text-decoration: underline;
 }
 
@@ -376,6 +684,7 @@ body.is-phone .padless-conflicts-view-container {
     color: var(--text-muted);
     font-weight: 400;
     cursor: default;
+    opacity: 0.7;
 }
 
 /* File badge once no conflict block is left */
@@ -385,13 +694,14 @@ body.is-phone .padless-conflicts-view-container {
 }
 
 /* The side header of a pair is the action that accepts that side */
-.gitless-side-header {
+button.gitless-side-header:not(.clickable-icon) {
     display: block;
     width: 100%;
     height: auto;
-    min-height: 40px;
+    min-height: 0;
     margin: 0;
-    padding: var(--size-4-2) var(--size-4-3);
+    /* The same on all sides, in line with "Reset conflict" */
+    padding: var(--size-4-2);
     border: none;
     border-radius: 0;
     box-shadow: none;
@@ -413,12 +723,29 @@ body.is-phone .padless-conflicts-view-container {
     color: var(--text-normal);
 }
 
-.gitless-side-header:focus-visible {
+button.gitless-side-header:not(.clickable-icon):focus-visible {
     box-shadow: inset 0 0 0 2px var(--background-modifier-border-focus);
 }
 
+/* Apart, so Discard is not tapped by mistake */
 .gitless-action-divider {
+    margin: 0 var(--size-4-2);
     color: var(--text-faint);
+}
+
+/* Shows that a side header can be tapped. CSS content, so the label stays text */
+.gitless-side-header::after {
+    content: "\2713";
+    float: right;
+}
+
+/* Reset conflict sits at the far end, also when it wraps, so no divider there */
+.gitless-conflict-actions .gitless-action-divider ~ .gitless-action-divider {
+    display: none;
+}
+
+.gitless-conflict-actions-row .gitless-conflict-action:last-child {
+    margin-left: auto;
 }
 
 /* Remote is blue and local is teal, from the theme */
@@ -469,3 +796,38 @@ body.is-phone .padless-conflicts-view-container {
     color: var(--text-normal);
 }
 
+/* A very tight card, e.g. a narrow desktop pane: rows start at the left edge,
+   wrap without the "|" and "·" separators, and keep the same button padding */
+@container (max-width: 300px) {
+    .gitless-file-controls,
+    .gitless-file-actions {
+        flex-wrap: wrap;
+        column-gap: var(--size-4-2);
+        padding-left: 0;
+    }
+
+    .gitless-file-controls span[aria-hidden],
+    .gitless-file-actions .gitless-action-divider,
+    .gitless-conflict-actions .gitless-action-divider {
+        display: none;
+    }
+
+    .gitless-conflict-actions-row {
+        column-gap: var(--size-4-2);
+    }
+
+    /* The count gets its own line, so Before and Next stay side by side.
+       Wrapped lines sit as close as the rows of the file actions. */
+    .gitless-file-controls {
+        row-gap: 0;
+    }
+
+    .gitless-file-controls span:first-child {
+        flex-basis: 100%;
+    }
+
+    /* Starts at the same left edge as the count and the file actions */
+    .gitless-file-controls button.gitless-text-button:not(.clickable-icon) {
+        padding-inline: 0;
+    }
+}

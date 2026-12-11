@@ -62,14 +62,16 @@ describe("Unified DiffView collapsed context", () => {
   it("resolves to the full text while collapsed", async () => {
     const onResolved = vi.fn();
     renderView(remote, local, 3, onResolved);
-    fireEvent.click(await screen.findByText("Accept local (below)"));
+    fireEvent.click(await screen.findByText("Accept local"));
     expect(screen.getByText("46 hidden lines")).toBeTruthy();
     fireEvent.click(button("Resolve conflict"));
     expect(onResolved).toHaveBeenCalledWith(local);
   });
 
-  it("collapses again on reset", () => {
+  it("collapses again on reset", async () => {
     renderView(remote, local);
+    // Reset is enabled only once the file has changed
+    fireEvent.click(await screen.findByText("Accept local"));
     fireEvent.click(screen.getAllByRole("button", { name: "Show all" })[0]);
     expect(screen.queryByText("46 hidden lines")).toBeNull();
     fireEvent.click(button("Reset conflicts"));

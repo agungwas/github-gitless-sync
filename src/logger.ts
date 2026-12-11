@@ -91,6 +91,7 @@ export default class Logger {
 
   async read(): Promise<string> {
     try {
+      if (!(await this.vault.adapter.exists(this.logFile))) return "";
       return await this.vault.adapter.read(this.logFile);
     } catch (error) {
       this.reportLogFailure("read", error);

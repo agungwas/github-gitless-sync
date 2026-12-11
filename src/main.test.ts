@@ -121,6 +121,17 @@ describe('GitHubSyncPlugin - conflicts state', () => {
     expect(plugin.finalizeConflicts()).toBe(false);
   });
 
+  it('a discarded resolution is not handed over with the others', async () => {
+    plugin.recordResolvedConflict({ filePath: 'a.md', content: 'A' });
+    // Reset on a.md takes its resolution back
+    plugin.discardResolvedConflict('a.md');
+    expect(plugin.allConflictsResolved()).toBe(false);
+
+    plugin.recordResolvedConflict({ filePath: 'b.md', content: 'B' });
+    expect(plugin.finalizeConflicts()).toBe(true);
+    await expect(resolved).resolves.toEqual([{ filePath: 'b.md', content: 'B' }]);
+  });
+
   it('reset restores the original conflicts and keeps the sync waiting', () => {
     plugin.recordResolvedConflict({ filePath: 'a.md', content: 'A' });
     // Views edit the conflict files in place

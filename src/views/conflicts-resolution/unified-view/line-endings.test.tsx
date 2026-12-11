@@ -45,16 +45,16 @@ describe("line endings: CRLF is not a conflict and resolves keep the style", () 
     expect(onResolved).toHaveBeenLastCalledWith("a\r\nR\r\nL\r\nc");
   });
 
-  it("both CRLF: Accept remote (above) gives CRLF", () => {
+  it("both CRLF: Accept remote gives CRLF", () => {
     const { container, onResolved } = renderFile("a\r\nR\r\nc", "a\r\nL\r\nc");
-    press(container, 1, "Accept remote (above)");
+    press(container, 1, "Accept remote");
     resolve();
     expect(onResolved).toHaveBeenLastCalledWith("a\r\nR\r\nc");
   });
 
-  it("both CRLF: Accept local (below) gives CRLF", () => {
+  it("both CRLF: Accept local gives CRLF", () => {
     const { container, onResolved } = renderFile("a\r\nR\r\nc", "a\r\nL\r\nc");
-    press(container, 1, "Accept local (below)");
+    press(container, 1, "Accept local");
     resolve();
     expect(onResolved).toHaveBeenLastCalledWith("a\r\nL\r\nc");
   });
@@ -98,7 +98,7 @@ describe("line endings: CRLF is not a conflict and resolves keep the style", () 
 
   it('trailing line break is kept: Accept local on "a\\r\\nX\\r\\n" / "a\\r\\nY\\r\\n" gives "a\\r\\nY\\r\\n"', () => {
     const { container, onResolved } = renderFile("a\r\nX\r\n", "a\r\nY\r\n");
-    press(container, 1, "Accept local (below)");
+    press(container, 1, "Accept local");
     resolve();
     expect(onResolved).toHaveBeenLastCalledWith("a\r\nY\r\n");
   });

@@ -32,6 +32,10 @@ export class ConflictsResolutionView extends ItemView {
     this.plugin.recordResolvedConflict(resolution);
   }
 
+  private onFileUnresolved(filePath: string) {
+    this.plugin.discardResolvedConflict(filePath);
+  }
+
   // The user confirmed the resolutions (or the countdown ended). Hand them to
   // the sync and close the tab, there's nothing left to do here.
   private onConfirm() {
@@ -100,6 +104,7 @@ export class ConflictsResolutionView extends ItemView {
       autoCloseDelay: this.plugin.settings.conflictsAutoCloseDelay,
       contextLines: this.plugin.settings.conflictContextLines,
       onFileResolved: this.onFileResolved.bind(this),
+      onFileUnresolved: this.onFileUnresolved.bind(this),
       onConfirm: this.onConfirm.bind(this),
       onReset: this.onReset.bind(this),
       onClose: this.closeConflictView.bind(this),

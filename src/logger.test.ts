@@ -90,10 +90,23 @@ describe("Logger", () => {
     consoleError.mockRestore();
   });
 
+  it("returns empty text without reading when the log file does not exist yet", async () => {
+    const { vault, adapter } = makeVault();
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const logger = new Logger(vault, true);
+
+    await expect(logger.read()).resolves.toBe("");
+
+    expect(adapter.read).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it("reports log-file read and clean failures to the fallback sink", async () => {
     const { vault, adapter } = makeVault();
     const readError = Object.assign(new Error("Permission denied"), { code: "EACCES" });
     const cleanError = Object.assign(new Error("Device is full"), { code: "ENOSPC" });
+    adapter.exists = vi.fn(async () => true);
     adapter.read = vi.fn().mockRejectedValue(readError);
     adapter.write = vi.fn().mockRejectedValue(cleanError);
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);

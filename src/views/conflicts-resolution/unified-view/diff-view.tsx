@@ -29,6 +29,10 @@ interface DiffViewProps {
   // Set once the file is resolved: the editor is replaced by a read-only
   // preview of this content and every footer button is disabled
   resolvedContent?: string;
+  // Told when the file starts or stops differing from its original conflict
+  onChangedChange?: (changed: boolean) => void;
+  // Reset on a resolved file takes its resolution back
+  onUnresolve?: () => void;
 }
 
 interface EditorSetup {
@@ -139,6 +143,8 @@ const DiffView: React.FC<DiffViewProps> = ({
   onConflictResolved,
   contextLines,
   resolvedContent,
+  onChangedChange,
+  onUnresolve,
 }) => {
   const resolved = resolvedContent !== undefined;
   const editorViewRef = React.useRef<EditorView | null>(null);
@@ -164,10 +170,19 @@ const DiffView: React.FC<DiffViewProps> = ({
     () => conflictBlockStarts(ranges).length,
   );
   const [resetKey, setResetKey] = React.useState(0);
+  const [changed, setChanged] = React.useState(false);
+  React.useEffect(() => {
+    onChangedChange?.(changed);
+    // Only a new value matters, the callback is recreated on every render
+  }, [changed]);
 
   const resetConflicts = () => {
+    if (resolved) {
+      onUnresolve?.();
+    }
     setResetKey((prev) => prev + 1);
     setBlockCount(conflictBlockStarts(ranges).length);
+    setChanged(false);
     blockRef.current = -1;
   };
 
@@ -209,7 +224,12 @@ const DiffView: React.FC<DiffViewProps> = ({
         EditorView.lineWrapping,
         EditorView.updateListener.of((update) => {
           const conflictRanges = update.state.field(conflictRangesField);
-          setBlockCount(conflictBlockStarts(conflictRanges).length);
+          const unresolved = conflictBlockStarts(conflictRanges).length;
+          setBlockCount(unresolved);
+          setChanged(
+            unresolved !== conflictBlockStarts(ranges).length ||
+              update.state.doc.toString() !== doc,
+          );
         }),
         EditorView.editable.of(true),
         EditorView.theme({
@@ -272,6 +292,58 @@ const DiffView: React.FC<DiffViewProps> = ({
       resolved={resolved}
       onPrevious={() => goToBlock(-1)}
       onNext={() => goToBlock(1)}
+      actions={
+        <div className="gitless-file-actions">
+          <button
+            type="button"
+            className="gitless-footer-button"
+            aria-label="Accept all remote"
+            disabled={resolved || blockCount === 0}
+            onClick={() => onConflictResolved(initialRemoteText)}
+          >
+            All remote
+          </button>
+          <span className="gitless-action-divider" aria-hidden="true">|</span>
+          <button
+            type="button"
+            className="gitless-footer-button"
+            aria-label="Accept all local"
+            disabled={resolved || blockCount === 0}
+            onClick={() => onConflictResolved(initialLocalText)}
+          >
+            All local
+          </button>
+          <span className="gitless-action-divider" aria-hidden="true">|</span>
+          <button
+            type="button"
+            className="gitless-footer-button"
+            aria-label="Reset conflicts"
+            disabled={!resolved && !changed}
+            onClick={resetConflicts}
+          >
+            Reset all
+          </button>
+          <span className="gitless-action-divider" aria-hidden="true">|</span>
+          <button
+            type="button"
+            className={
+              !resolved && blockCount === 0
+                ? "gitless-footer-button gitless-footer-button-primary"
+                : "gitless-footer-button"
+            }
+            aria-label="Resolve conflict"
+            disabled={resolved || blockCount > 0}
+            onClick={() => {
+              const content = editorViewRef.current!.state.doc.toString();
+              onConflictResolved(
+                withLineEndings(content, initialLocalText, initialRemoteText),
+              );
+            }}
+          >
+            Resolve
+          </button>
+        </div>
+      }
     >
       {resolved ? (
         <pre className="gitless-resolved-preview">{resolvedContent}</pre>
@@ -287,53 +359,6 @@ const DiffView: React.FC<DiffViewProps> = ({
           }}
         />
       )}
-      <div className="gitless-file-footer" style={{ flexWrap: "wrap" }}>
-        <button
-          type="button"
-          className="gitless-footer-button"
-          aria-label="Accept all remote"
-          disabled={resolved || blockCount === 0}
-          onClick={() => onConflictResolved(initialRemoteText)}
-        >
-          All remote
-        </button>
-        <button
-          type="button"
-          className="gitless-footer-button"
-          aria-label="Accept all local"
-          disabled={resolved || blockCount === 0}
-          onClick={() => onConflictResolved(initialLocalText)}
-        >
-          All local
-        </button>
-        <button
-          type="button"
-          className="gitless-footer-button"
-          aria-label="Reset conflicts"
-          disabled={resolved}
-          onClick={resetConflicts}
-        >
-          Reset
-        </button>
-        <button
-          type="button"
-          className={
-            !resolved && blockCount === 0
-              ? "gitless-footer-button gitless-footer-resolve gitless-footer-button-primary"
-              : "gitless-footer-button gitless-footer-resolve"
-          }
-          aria-label="Resolve conflict"
-          disabled={resolved || blockCount > 0}
-          onClick={() => {
-            const content = editorViewRef.current!.state.doc.toString();
-            onConflictResolved(
-              withLineEndings(content, initialLocalText, initialRemoteText),
-            );
-          }}
-        >
-          Resolve
-        </button>
-      </div>
     </FileCard>
   );
 };

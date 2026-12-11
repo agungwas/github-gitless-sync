@@ -38,14 +38,14 @@ const PAIR = { remote: "a\n\nb\nc", local: "a\n\nX\nc" };
 describe("resolution results keep the shared lines", () => {
   it("Accept above keeps the remote line and the blank shared line", async () => {
     const { container, onResolved } = renderFile(PAIR.remote, PAIR.local);
-    await act("Accept remote (above)");
+    await act("Accept remote");
     expect(docText(container)).toBe("a\n\nb\nc");
     resolveAndExpect(onResolved, "a\n\nb\nc");
   });
 
   it("Accept below keeps the local line and the blank shared line", async () => {
     const { container, onResolved } = renderFile(PAIR.remote, PAIR.local);
-    await act("Accept local (below)");
+    await act("Accept local");
     expect(docText(container)).toBe("a\n\nX\nc");
     resolveAndExpect(onResolved, "a\n\nX\nc");
   });

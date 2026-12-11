@@ -53,7 +53,7 @@ describe("reset in a document that is empty or starts with a shared blank line",
     const { container, onResolved } = renderFile("\nd", "\n\n\na\nX\n");
     press(container, 1, "Discard both");
     press(container, 1, "Reset conflict");
-    press(container, 1, "Accept local (below)");
+    press(container, 1, "Accept local");
     resolve();
     expect(onResolved).toHaveBeenLastCalledWith("\n\n\na\nX\n");
   });

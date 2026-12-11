@@ -62,10 +62,11 @@ describe("UnifiedView", () => {
 
   it("offers to reset everything once a file has been resolved", () => {
     const props = renderView();
-    expect(screen.queryByText("Reset all conflicts")).toBeNull();
+    const resetAll = () => screen.getByRole<HTMLButtonElement>("button", { name: "Reset all files" });
+    expect(resetAll().disabled).toBe(true);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Accept all local" })[0]);
-    fireEvent.click(screen.getByText("Reset all conflicts"));
+    fireEvent.click(screen.getByText("Reset all files"));
     expect(props.onReset).not.toHaveBeenCalled();
     // A second tap must come at least 300ms after the first one
     act(() => {
@@ -88,7 +89,7 @@ describe("UnifiedView", () => {
     expect(screen.queryByText("a.md")).toBeNull();
     expect(screen.getByText("b.md")).toBeDefined();
     // One file was already resolved before the view was opened
-    expect(screen.getByText("Reset all conflicts")).toBeDefined();
+    expect(screen.getByText("Reset all files")).toBeDefined();
     expect(props.onFileResolved).not.toHaveBeenCalled();
   });
 });

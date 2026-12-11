@@ -115,7 +115,7 @@ const SplitView = ({
             onConflictResolved={onConflictResolved}
           />}
         </div>
-        {files.length < totalCount && <ResetAllBar onReset={onReset} />}
+        <ResetAllBar onReset={onReset} disabled={files.length >= totalCount} />
       </div>
     </React.StrictMode>
   );

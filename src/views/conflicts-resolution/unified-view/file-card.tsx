@@ -8,6 +8,8 @@ interface FileCardProps {
   resolved?: boolean;
   onPrevious?: () => void;
   onNext?: () => void;
+  // File actions, kept in the sticky header under the conflict controls
+  actions?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -19,6 +21,7 @@ const FileCard = ({
   resolved = false,
   onPrevious,
   onNext,
+  actions,
   children,
 }: FileCardProps) => {
   const [collapsed, setCollapsed] = React.useState(false);
@@ -42,9 +45,21 @@ const FileCard = ({
           aria-label={`${collapsed ? "Expand" : "Collapse"} ${filePath}`}
           onClick={() => setCollapsed((value) => !value)}
         >
-          {collapsed ? "▸" : "▾"}
+          <svg
+            className="gitless-chevron"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+          >
+            <path d={collapsed ? "M6 3l5 5-5 5" : "M3 6l5 5 5-5"} />
+          </svg>
         </button>
-        <span className="gitless-file-path">{filePath}</span>
+        {/* A larger target for the pointer, the chevron is the keyboard control */}
+        <span
+          className="gitless-file-path"
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          {filePath}
+        </span>
         {isResolved ? (
           <span className="gitless-conflict-badge gitless-resolved-badge">
             RESOLVED
@@ -61,7 +76,7 @@ const FileCard = ({
             <button
               type="button"
               className="gitless-text-button"
-              disabled={conflictCount === 0}
+              disabled={conflictCount <= 1}
               onClick={onPrevious}
             >
               ↑ Before
@@ -70,11 +85,16 @@ const FileCard = ({
             <button
               type="button"
               className="gitless-text-button"
-              disabled={conflictCount === 0}
+              disabled={conflictCount <= 1}
               onClick={onNext}
             >
               Next ↓
             </button>
+          </div>
+        )}
+        {actions && (
+          <div className="gitless-file-header-actions" hidden={collapsed}>
+            {actions}
           </div>
         )}
       </header>

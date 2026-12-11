@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Notice } from "obsidian";
 
 const screenStyle: React.CSSProperties = {
   display: "flex",
@@ -95,10 +96,16 @@ const RESET_CONFIRM_MS = 2000;
 /// A second tap sooner than this after arming is ignored, so a double tap can't reset
 const RESET_MIN_SECOND_TAP_MS = 300;
 
-/// Bar with the action to restore every conflict, shown once at least
-/// one file has been resolved. Resetting throws away every resolution, so the
-/// first tap only arms the button and a second tap, after a short pause, resets.
-export const ResetAllBar = ({ onReset }: { onReset: () => void }) => {
+/// Bar with the action to restore every conflict, disabled until something
+/// was changed. Resetting throws away every resolution, so the first tap only
+/// arms the button and a second tap, after a short pause, resets.
+export const ResetAllBar = ({
+  onReset,
+  disabled = false,
+}: {
+  onReset: () => void;
+  disabled?: boolean;
+}) => {
   const [armed, setArmed] = React.useState(false);
   const armedAtRef = React.useRef(0);
 
@@ -114,6 +121,7 @@ export const ResetAllBar = ({ onReset }: { onReset: () => void }) => {
     if (!armed) {
       armedAtRef.current = Date.now();
       setArmed(true);
+      new Notice("Tap again to reset all files", RESET_CONFIRM_MS);
       return;
     }
     if (Date.now() - armedAtRef.current < RESET_MIN_SECOND_TAP_MS) {
@@ -126,8 +134,13 @@ export const ResetAllBar = ({ onReset }: { onReset: () => void }) => {
   // The live region announces the label change to screen readers
   return (
     <div className="gitless-reset-all-bar" aria-live="polite">
-      <button type="button" className="gitless-footer-button" onClick={onClick}>
-        {armed ? "Tap again to reset all" : "Reset all conflicts"}
+      <button
+        type="button"
+        className={armed ? "gitless-footer-button is-armed" : "gitless-footer-button"}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        {armed ? "Tap again to reset all" : "Reset all files"}
       </button>
     </div>
   );

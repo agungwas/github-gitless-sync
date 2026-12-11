@@ -6,6 +6,7 @@ const makePlugin = () => ({
   settings: { conflictsAutoCloseDelay: 3, conflictViewMode: "unified" },
   resolvedConflicts: new Map(),
   recordResolvedConflict: vi.fn(),
+  discardResolvedConflict: vi.fn(),
   finalizeConflicts: vi.fn().mockReturnValue(true),
   resetConflicts: vi.fn(),
   getConflicts: vi.fn().mockReturnValue([]),
@@ -83,6 +84,17 @@ describe("ConflictsResolutionView", () => {
       expect(plugin.showPendingConflictsNotice).not.toHaveBeenCalled();
       expect(plugin.finalizeConflicts).not.toHaveBeenCalled();
     });
+  });
+
+  it("a per-file reset is passed to the plugin as a discarded resolution", () => {
+    const render = vi.fn();
+    view.root = { render };
+    view.render([{ filePath: "a.md", remoteContent: "r", localContent: "l" }]);
+    // The props the React tree was rendered with
+    const element = render.mock.calls[0][0];
+    element.props.onFileUnresolved("a.md");
+    expect(plugin.discardResolvedConflict).toHaveBeenCalledWith("a.md");
+    expect(plugin.finalizeConflicts).not.toHaveBeenCalled();
   });
 
   it("onReset restores the conflicts and rebuilds the view", () => {

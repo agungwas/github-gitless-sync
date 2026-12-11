@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
+import { EditorView } from "@codemirror/view";
 import { describe, it, expect, vi } from "vitest";
 import UnifiedView from "./unified-view";
 
@@ -31,7 +32,9 @@ const expectResolvedCard = (path: string, preview: string) => {
   expect(within(c).queryByText("CONFLICT")).toBeNull();
   expect((c.querySelector(".gitless-file-body") as HTMLElement).hidden).toBe(true);
   expect(within(c).queryByRole("button", { name: "Next ↓" })).toBeNull();
-  for (const name of ["Accept all remote", "Accept all local", "Reset conflicts", "Resolve conflict"]) {
+  // Reset stays usable: it is the way to bring this file back
+  expect((within(c).getByRole("button", { name: "Reset conflicts", hidden: true }) as HTMLButtonElement).disabled).toBe(false);
+  for (const name of ["Accept all remote", "Accept all local", "Resolve conflict"]) {
     expect((within(c).getByRole("button", { name, hidden: true }) as HTMLButtonElement).disabled).toBe(true);
   }
   expect(c.querySelector("pre")?.textContent).toBe(preview);
@@ -47,6 +50,24 @@ describe("resolved file stays on screen, collapsed", () => {
     expect(screen.getByText("b.md")).toBeDefined();
     expect(props.onFileResolved).toHaveBeenCalledTimes(1);
     expect(props.onFileResolved).toHaveBeenCalledWith({ filePath: "a.md", content: "a\n\nb\nX\nc" });
+  });
+
+  it("Reset all on a resolved file brings only that file back", async () => {
+    const onFileUnresolved = vi.fn();
+    const props = renderView([FILE_A, FILE_B], { onFileUnresolved });
+    fireEvent.click(within(card("a.md")).getByRole("button", { name: "Accept all remote" }));
+    fireEvent.click(within(card("a.md")).getByRole("button", { name: "Expand a.md" }));
+    fireEvent.click(within(card("a.md")).getByRole("button", { name: "Reset conflicts" }));
+
+    expect(onFileUnresolved).toHaveBeenCalledWith("a.md");
+    expect(within(card("a.md")).getByText("CONFLICT")).toBeDefined();
+    expect(card("a.md").querySelector("pre")).toBeNull();
+    await waitFor(() => expect(within(card("a.md")).getByText("Accept both")).toBeDefined());
+
+    // The file can be resolved again
+    fireEvent.click(within(card("a.md")).getByRole("button", { name: "Accept all local" }));
+    expect(props.onFileResolved).toHaveBeenCalledTimes(2);
+    expect(props.onFileResolved).toHaveBeenLastCalledWith({ filePath: "a.md", content: "a\n\nX\nc" });
   });
 
   it("All remote: card stays, collapses, previews the remote text", () => {
@@ -124,10 +145,30 @@ describe("other files and the screen", () => {
     expect(props.onFileResolved).toHaveBeenCalledTimes(2);
   });
 
-  it("Reset all conflicts appears after the first resolve", () => {
+  const resetAll = () => screen.getByRole<HTMLButtonElement>("button", { name: "Reset all files" });
+
+  it("Reset all files is enabled by the first resolve", () => {
     renderView([FILE_A, FILE_B]);
-    expect(screen.queryByText("Reset all conflicts")).toBeNull();
+    expect(resetAll().disabled).toBe(true);
     fireEvent.click(within(card("a.md")).getByRole("button", { name: "Accept all local" }));
-    expect(screen.getByText("Reset all conflicts")).toBeDefined();
+    expect(resetAll().disabled).toBe(false);
+  });
+
+  it("Reset all files is enabled by a block action and disabled again by Reset", async () => {
+    renderView([FILE_A, FILE_B]);
+    fireEvent.click(within(card("a.md")).getByText("Accept both"));
+    expect(resetAll().disabled).toBe(false);
+    fireEvent.click(within(card("a.md")).getByRole("button", { name: "Reset conflicts" }));
+    await waitFor(() => expect(resetAll().disabled).toBe(true));
+  });
+
+  it("Reset all files is enabled by a text edit alone, and disabled once the edit is undone", () => {
+    renderView([FILE_A, FILE_B]);
+    const view = EditorView.findFromDOM(card("a.md").querySelector(".cm-content") as HTMLElement)!;
+    // Position 1 is the end of the shared "a" line, outside the conflict
+    act(() => view.dispatch({ changes: { from: 1, insert: "Q" } }));
+    expect(resetAll().disabled).toBe(false);
+    act(() => view.dispatch({ changes: { from: 1, to: 2 } }));
+    expect(resetAll().disabled).toBe(true);
   });
 });

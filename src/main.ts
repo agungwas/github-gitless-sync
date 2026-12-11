@@ -378,6 +378,11 @@ export default class GitHubSyncPlugin extends Plugin {
     this.resolvedConflicts.set(resolution.filePath, resolution);
   }
 
+  // Reset on one resolved file, it has to be resolved again
+  discardResolvedConflict(filePath: string) {
+    this.resolvedConflicts.delete(filePath);
+  }
+
   // Brings every conflict back to how it was found, discarding both the
   // resolutions and any edit made to the files. Sync stays paused.
   resetConflicts() {

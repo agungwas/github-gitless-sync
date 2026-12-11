@@ -15,11 +15,14 @@ After a file is resolved by any of those four paths:
 Other files keep their editor state: keys stay `filePath`, and resolving one file must not remount another.
 
 ## Screen and reset
-- `Reset all conflicts` shows once at least one file is resolved, including files resolved before the view was reopened (`totalCount > initialFiles.length`). It keeps the two-tap confirm and is the only way to change a resolved file.
+- `Reset all conflicts` is always visible (changed 2026-12-10, user). It is disabled until a file is resolved (including before the view was reopened) or, in the unified view, a block action or edit changes a file. It keeps the two-tap confirm and is the only way to change a resolved file.
 - When the last file is resolved, go to the existing "All conflicts resolved" screen at once, as today.
 - `Reset all conflicts` and the screen's `Undo` keep using `onReset`; the view remounts, so every card returns expanded and unresolved.
 - Reopening the view still hides files resolved earlier (`view.tsx` unchanged).
 - `onFileResolved` is called exactly once per file, with the same payload as today.
+
+## Per-file reset after resolving (changed 2026-12-10, user)
+- On a resolved file `Reset all` stays enabled. It brings back only that file's original conflict, drops its resolution (`discardResolvedConflict`) and lets it be resolved again. This replaces "no per-file un-resolve" below and the disabled Reset in the footer rule above.
 
 ## Unchanged
 - Before a file is resolved nothing changes: at 0 unresolved blocks the badge reads `RESOLVED`, `All remote`/`All local` are disabled, `Reset`/`Resolve` enabled.

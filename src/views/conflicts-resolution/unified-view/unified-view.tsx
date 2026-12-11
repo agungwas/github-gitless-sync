@@ -15,6 +15,7 @@ const UnifiedView = ({
   autoCloseDelay,
   contextLines,
   onFileResolved,
+  onFileUnresolved,
   onConfirm,
   onReset,
   onClose,
@@ -26,6 +27,7 @@ const UnifiedView = ({
   autoCloseDelay: number;
   contextLines: number;
   onFileResolved: (resolution: ConflictResolution) => void;
+  onFileUnresolved?: (filePath: string) => void;
   onConfirm: () => void;
   onReset: () => void;
   onClose: () => void;
@@ -33,6 +35,22 @@ const UnifiedView = ({
   // Files stay in the list, in order, once resolved
   const [files] = React.useState(initialFiles);
   const [resolutions, setResolutions] = React.useState<Record<string, ConflictResolution>>({});
+  // Files with block actions or edits that are not resolved yet
+  const [changedFiles, setChangedFiles] = React.useState<ReadonlySet<string>>(new Set());
+  const onChangedChange = (filePath: string, changed: boolean) => {
+    setChangedFiles((previous) => {
+      if (previous.has(filePath) === changed) {
+        return previous;
+      }
+      const next = new Set(previous);
+      if (changed) {
+        next.add(filePath);
+      } else {
+        next.delete(filePath);
+      }
+      return next;
+    });
+  };
   // Guards onFileResolved against a second call before the state updates
   const resolvedPaths = React.useRef(new Set<string>());
 
@@ -49,6 +67,12 @@ const UnifiedView = ({
     };
     setResolutions((previous) => ({ ...previous, [filePath]: resolution }));
     onFileResolved(resolution);
+  };
+
+  const unresolve = (filePath: string) => {
+    resolvedPaths.current.delete(filePath);
+    setResolutions(({ [filePath]: _removed, ...rest }) => rest);
+    onFileUnresolved?.(filePath);
   };
 
   const renderConflict = (file: ConflictFile, index: number) => {
@@ -80,6 +104,8 @@ const UnifiedView = ({
         initialRemoteText={file.remoteContent || ""}
         initialLocalText={file.localContent || ""}
         resolvedContent={resolution?.content}
+        onChangedChange={(changed) => onChangedChange(file.filePath, changed)}
+        onUnresolve={() => unresolve(file.filePath)}
         onConflictResolved={(content: string) => {
           onConflictResolved(index, content);
         }}
@@ -106,7 +132,7 @@ const UnifiedView = ({
     );
   }
 
-  // Shown once a file was resolved, including files resolved before the view was reopened
+  // Includes files resolved before the view was reopened
   const anyResolved = Object.keys(resolutions).length > 0 || totalCount > initialFiles.length;
 
   return (
@@ -115,7 +141,10 @@ const UnifiedView = ({
         <div className="gitless-conflict-scroll">
           {files.map(renderConflict)}
         </div>
-        {anyResolved && <ResetAllBar onReset={onReset} />}
+        <ResetAllBar
+          onReset={onReset}
+          disabled={!anyResolved && changedFiles.size === 0}
+        />
       </div>
     </React.StrictMode>
   );

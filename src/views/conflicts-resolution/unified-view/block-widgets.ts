@@ -45,15 +45,15 @@ const actionButton = (
   return button;
 };
 
-/// Bar with the block's actions. Reset conflict is enabled once the block is
+/// Bar with the block's actions. Reset conflict comes last and is enabled once the block is
 /// resolved, the other two while it is unresolved.
 const actionBar = (block: BlockState, actions: BlockActions): HTMLElement => {
   const bar = element("div", "gitless-conflict-actions");
   const row = bar.appendChild(element("div", "gitless-conflict-actions-row"));
   const items: [string, boolean, () => void][] = [
-    ["Reset conflict", block.resolved, actions.resetConflict],
     [block.pair ? "Accept both" : "Accept", !block.resolved, actions.keep],
     [block.pair ? "Discard both" : "Discard", !block.resolved, actions.discard],
+    ["Reset conflict", block.resolved, actions.resetConflict],
   ];
   items.forEach(([label, enabled, onClick], index) => {
     if (index > 0) {
@@ -108,7 +108,7 @@ export class BlockTopWidget extends WidgetType {
     if (this.block.remoteLeft) {
       root.appendChild(
         this.block.pair
-          ? sideButton("Accept remote (above)", "remote", this.actions.acceptRemote)
+          ? sideButton("Accept remote", "remote", this.actions.acceptRemote)
           : sideLabel("Remote", "remote"),
       );
     }
@@ -131,7 +131,7 @@ export class BlockFooterWidget extends WidgetType {
   toDOM(): HTMLElement {
     const root = blockRoot(this.block.id, "gitless-conflict-footer");
     root.appendChild(
-      sideButton("Accept local (below)", "local", this.actions.acceptLocal),
+      sideButton("Accept local", "local", this.actions.acceptLocal),
     );
     return root;
   }

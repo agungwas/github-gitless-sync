@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import DiffView from "./diff-view";
 
@@ -26,6 +26,36 @@ describe("File card header", () => {
     expect(screen.getByText("1 conflict")).toBeDefined();
   });
 
+  it("enables Reset only after something changed", async () => {
+    renderPair();
+    expect(button("Reset conflicts").disabled).toBe(true);
+
+    fireEvent.click(await screen.findByText("Accept both"));
+    expect(button("Reset conflicts").disabled).toBe(false);
+
+    fireEvent.click(button("Reset conflicts"));
+    await waitFor(() => expect(button("Reset conflicts").disabled).toBe(true));
+  });
+
+  it("keeps the file actions in the sticky header, hidden while collapsed", () => {
+    const { container } = renderPair();
+    const header = () => container.querySelector(".gitless-file-header")!;
+    expect(header().querySelectorAll(".gitless-file-actions button")).toHaveLength(4);
+
+    fireEvent.click(button("Collapse test.md"));
+    expect(header().querySelector<HTMLElement>(".gitless-file-header-actions")!.hidden).toBe(true);
+  });
+
+  it("also collapses and expands by clicking the file name", () => {
+    const { container } = renderPair();
+    const body = container.querySelector<HTMLElement>(".gitless-file-body")!;
+
+    fireEvent.click(screen.getByText("test.md"));
+    expect(body.hidden).toBe(true);
+    fireEvent.click(screen.getByText("test.md"));
+    expect(body.hidden).toBe(false);
+  });
+
   it("collapses the body but keeps the editor mounted", () => {
     const { container } = renderPair();
     const body = container.querySelector<HTMLElement>(".gitless-file-body")!;
@@ -38,14 +68,6 @@ describe("File card header", () => {
     fireEvent.click(button("Expand test.md"));
     expect(body.hidden).toBe(false);
   });
-
-  it("disables Next when no conflict block is left", async () => {
-    renderPair();
-    expect(button("Next ↓").disabled).toBe(false);
-
-    fireEvent.click(await screen.findByText("Accept both"));
-    expect(button("Next ↓").disabled).toBe(true);
-  });
 });
 
 describe("Before and Next in the file header", () => {
@@ -56,27 +78,39 @@ describe("Before and Next in the file header", () => {
     expect(labels).toEqual(["↑ Before", "Next ↓"]);
   });
 
-  it("enables Before while blocks are left, same as Next", () => {
+  it("disables both with a single conflict, as there is nowhere else to go", () => {
     renderPair();
-    expect(button("↑ Before").disabled).toBe(false);
-    expect(button("Next ↓").disabled).toBe(false);
+    expect(button("↑ Before").disabled).toBe(true);
+    expect(button("Next ↓").disabled).toBe(true);
   });
 
-  it("disables Before once no conflict block is left", async () => {
-    renderPair();
-    fireEvent.click(await screen.findByText("Accept both"));
+  it("enables both with two conflicts and disables them once one is left", async () => {
+    render(
+      <DiffView
+        filePath="test.md"
+        initialRemoteText={"a\nb\nc\nd\ne"}
+        initialLocalText={"a\nX\nc\nY\ne"}
+        contextLines={3}
+        onConflictResolved={() => {}}
+      />,
+    );
+    expect(button("↑ Before").disabled).toBe(false);
+    expect(button("Next ↓").disabled).toBe(false);
+
+    fireEvent.click((await screen.findAllByText("Accept both"))[0]);
     expect(button("↑ Before").disabled).toBe(true);
+    expect(button("Next ↓").disabled).toBe(true);
   });
 });
 
 describe("Conflict block layout", () => {
   it("puts the block bar above the remote side and the local header below the local side", async () => {
     const { container } = renderPair();
-    await screen.findByText("Accept remote (above)");
+    await screen.findByText("Accept remote");
     const text = container.textContent ?? "";
     const bar = text.indexOf("Reset conflict");
-    const remoteHeader = text.indexOf("Accept remote (above)");
-    const localHeader = text.indexOf("Accept local (below)");
+    const remoteHeader = text.indexOf("Accept remote");
+    const localHeader = text.indexOf("Accept local");
     expect(bar).toBeGreaterThanOrEqual(0);
     expect(bar).toBeLessThan(remoteHeader);
     expect(remoteHeader).toBeLessThan(localHeader);

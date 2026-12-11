@@ -31,7 +31,7 @@ describe("Line number gutters", () => {
 
   it("renumbers after Accept above", async () => {
     const { container } = renderPair();
-    fireEvent.click(await screen.findByText("Accept remote (above)"));
+    fireEvent.click(await screen.findByText("Accept remote"));
     expect(numbers(container, "remote")).toEqual(["1", "2", "3"]);
     expect(numbers(container, "local")).toEqual(["1", "2", "3"]);
   });
